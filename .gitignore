@@ -1,2 +1,4 @@
-# Ignore environment variable files
-.env 
+node_modules/
+.env
+.env.*
+!.env.example
