@@ -534,7 +534,7 @@ class ApiService {
 
   static async addFoodToIntake(foodData) {
     try {
-      const response = await this.makeRequest('api/v1/nutrition/add-food', {
+      const response = await this.makeRequest('api/v1/nutrition/daily-intake/add-food', {
         method: 'POST',
         body: foodData
       });

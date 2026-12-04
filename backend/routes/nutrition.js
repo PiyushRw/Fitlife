@@ -1,9 +1,25 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { protect, optionalAuth } from '../middleware/auth.js';
 import { FoodItem, Meal, NutritionPlan } from '../models/Nutrition.js';
 import { saveAINutritionPlan, analyzeFoodAndSave, getMyFoodItems, addFoodToDailyIntake, getTodayIntake, updateTargetNutrients } from '../controllers/NutritionController.js';
 
 const router = express.Router();
+
+const visibleFoods = (userId) => ({
+  $or: [{ isCustom: false }, { createdBy: userId }]
+});
+
+const planMeals = (userId) => ({
+  path: 'meals.meals',
+  match: { createdBy: userId },
+  populate: { path: 'foods.food', match: visibleFoods(userId) }
+});
+
+const planNotFound = (res) => res.status(404).json({
+  success: false,
+  error: 'Nutrition plan not found'
+});
 
 // @desc    Get all nutrition plans
 // @route   GET /api/v1/nutrition/plans
@@ -25,6 +41,7 @@ router.get('/plans', optionalAuth, async (req, res, next) => {
     const skip = (parseInt(page) - 1) * parseInt(limit);
     
     const plans = await NutritionPlan.find(query)
+      .select('-meals')
       .populate('createdBy', 'firstName lastName')
       .sort({ createdAt: -1 })
       .limit(parseInt(limit))
@@ -53,22 +70,19 @@ router.get('/plans', optionalAuth, async (req, res, next) => {
 // @access  Public
 router.get('/plans/:id', optionalAuth, async (req, res, next) => {
   try {
-    const plan = await NutritionPlan.findById(req.params.id)
-      .populate('createdBy', 'firstName lastName')
-      .populate({
-        path: 'meals.meals',
-        populate: {
-          path: 'foods.food',
-          model: 'FoodItem'
-        }
-      });
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) return planNotFound(res);
+    const visibility = req.user
+      ? { $or: [{ isPublic: true }, { createdBy: req.user.id }] }
+      : { isPublic: true };
+    const plan = await NutritionPlan.findOne({ _id: req.params.id, ...visibility });
+    if (!plan) return planNotFound(res);
 
-    if (!plan) {
-      return res.status(404).json({
-        success: false,
-        error: 'Nutrition plan not found'
-      });
+    if (req.user && String(plan.createdBy) === req.user.id) {
+      await plan.populate(planMeals(req.user.id));
+    } else {
+      plan.meals = undefined;
     }
+    await plan.populate('createdBy', 'firstName lastName');
 
     res.status(200).json({
       success: true,
@@ -84,9 +98,19 @@ router.get('/plans/:id', optionalAuth, async (req, res, next) => {
 // @access  Private
 router.post('/plans', protect, async (req, res, next) => {
   try {
-    req.body.createdBy = req.user.id;
-    
-    const plan = await NutritionPlan.create(req.body);
+    const { title, description, goal, targetCalories, macroSplit, meals, restrictions, daysCount, isPublic } = req.body;
+    const plan = new NutritionPlan({
+      title, description, goal, targetCalories, macroSplit, meals, restrictions, daysCount,
+      isPublic: isPublic === true,
+      createdBy: req.user.id
+    });
+    await plan.validate();
+    const mealIds = [...new Set((plan.meals ?? [])
+      .flatMap(day => day?.meals ?? []).filter(Boolean).map(String))];
+    if (mealIds.length && await Meal.countDocuments({ _id: { $in: mealIds }, createdBy: req.user.id }) !== mealIds.length) {
+      return res.status(400).json({ success: false, error: 'One or more meals are unavailable' });
+    }
+    await plan.save();
 
     res.status(201).json({
       success: true,
@@ -103,24 +127,9 @@ router.post('/plans', protect, async (req, res, next) => {
 // @access  Private
 router.delete('/plans/:id', protect, async (req, res, next) => {
   try {
-    const plan = await NutritionPlan.findById(req.params.id);
-    
-    if (!plan) {
-      return res.status(404).json({
-        success: false,
-        error: 'Nutrition plan not found'
-      });
-    }
-    
-    // Check if user owns the plan
-    if (plan.createdBy.toString() !== req.user.id) {
-      return res.status(403).json({
-        success: false,
-        error: 'Not authorized to delete this plan'
-      });
-    }
-    
-    await NutritionPlan.findByIdAndDelete(req.params.id);
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) return planNotFound(res);
+    const plan = await NutritionPlan.findOneAndDelete({ _id: req.params.id, createdBy: req.user.id });
+    if (!plan) return planNotFound(res);
     
     res.status(200).json({
       success: true,
@@ -143,7 +152,7 @@ router.get('/foods', async (req, res, next) => {
   try {
     const { category, limit = 20, page = 1, search } = req.query;
     
-    const query = {};
+    const query = { isCustom: false };
     
     if (category) query.category = category;
     if (search) {
@@ -258,6 +267,7 @@ router.get('/latest-ai-plan', protect, async (req, res, next) => {
       createdBy: req.user.id
     })
     .sort({ createdAt: -1 })
+    .populate(planMeals(req.user.id))
     .lean(); // Use lean() for better performance
 
     console.log('📊 Latest plan found:', latestPlan ? 'Yes' : 'No');
@@ -337,7 +347,7 @@ router.get('/my-meals', protect, async (req, res, next) => {
   try {
     const { page = 1, limit = 20, type, search } = req.query;
     
-    const query = {};
+    const query = { createdBy: req.user.id };
     
     if (type) query.type = type;
     if (search) {
@@ -350,7 +360,7 @@ router.get('/my-meals', protect, async (req, res, next) => {
     const skip = (parseInt(page) - 1) * parseInt(limit);
     
     const meals = await Meal.find(query)
-      .populate('foods.food', 'name category nutrients')
+      .populate({ path: 'foods.food', select: 'name category nutrients', match: visibleFoods(req.user.id) })
       .sort({ createdAt: -1 })
       .limit(parseInt(limit))
       .skip(skip);

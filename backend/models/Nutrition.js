@@ -80,6 +80,11 @@ const foodItemSchema = new mongoose.Schema({
 });
 
 const mealSchema = new mongoose.Schema({
+  createdBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
+  },
   name: {
     type: String,
     required: [true, 'Meal name is required'],
@@ -252,16 +257,17 @@ const nutritionPlanSchema = new mongoose.Schema({
 
 // Virtual for total meals
 nutritionPlanSchema.virtual('totalMeals').get(function() {
-  return this.meals.reduce((total, day) => total + day.meals.length, 0);
+  return (this.meals ?? []).reduce((total, day) => total + (day?.meals?.length ?? 0), 0);
 });
 
 // Virtual for total daily calories
 nutritionPlanSchema.virtual('totalDailyCalories').get(function() {
-  return this.meals.reduce((total, day) => {
-    return total + day.meals.reduce((dayTotal, meal) => {
-      return dayTotal + (meal.totalNutrients?.calories || 0);
+  const days = this.meals ?? [];
+  return days.reduce((total, day) => {
+    return total + (day?.meals ?? []).reduce((dayTotal, meal) => {
+      return dayTotal + (meal?.totalNutrients?.calories || 0);
     }, 0);
-  }, 0) / Math.max(this.meals.length, 1);
+  }, 0) / Math.max(days.length, 1);
 });
 
 // Indexes for better query performance
@@ -270,6 +276,7 @@ foodItemSchema.index({ category: 1 });
 foodItemSchema.index({ isCustom: 1, createdBy: 1 });
 
 mealSchema.index({ type: 1 });
+mealSchema.index({ createdBy: 1, createdAt: -1 });
 mealSchema.index({ tags: 1 });
 
 nutritionPlanSchema.index({ goal: 1 });

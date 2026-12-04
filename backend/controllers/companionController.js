@@ -908,6 +908,7 @@ CRITICAL: You MUST generate ${selectedDays} days with different meals. Each day 
         
         // Create the meal
         const meal = await Meal.create({
+            createdBy: req.user.id,
             name: mealData.name,
             type: getValidMealType(mealType),
           foods: mealFoods,
