@@ -1,15 +1,13 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import FitLifeLogo from '../components/FitLifeLogo';
+import { FiPlus, FiTrash2 } from 'react-icons/fi';
+import JournalLayout from '../components/JournalLayout';
+import JournalDialog from '../components/JournalDialog';
 import { generateWorkoutPlan, getExerciseRecommendations } from '../utils/geminiApi';
 import CustomDropdown from '../components/CustomDropdown';
-import { useAuth } from '../contexts/AuthContext';
 import ApiService from '../utils/api';
-import Sidebar from '../components/Sidebar';
 
 
 const Workout = () => {
-  const { user } = useAuth();
   const [workoutList, setWorkoutList] = useState([
     { id: 1, name: 'Bench Press', sets: 4, reps: 10 },
     { id: 2, name: 'Incline Dumbbell Press', sets: 3, reps: 12 },
@@ -24,14 +22,6 @@ const Workout = () => {
   const [modalExercise, setModalExercise] = useState('Select Exercise');
   const [modalSets, setModalSets] = useState('');
   const [modalReps, setModalReps] = useState('');
-  const [showDropdowns, setShowDropdowns] = useState({
-    muscleGroup: false,
-    subgroup: false,
-    exercise: false,
-    modalExercise: false
-  })
-
-
   // AI Workout Features
   const [showPreferencesModal, setShowPreferencesModal] = useState(false);
   const [aiRecommendations, setAiRecommendations] = useState([]);
@@ -47,9 +37,7 @@ const Workout = () => {
     frequency: '3-4 times per week'
   });
 
-  const [streak, setStreak] = useState(0);
-  const [workoutDuration, setWorkoutDuration] = useState(0); // in minutes
-  const [caloriesBurned, setCaloriesBurned] = useState(0);
+  const [completionNotice, setCompletionNotice] = useState('');
 
   const subgroupOptions = {
     'Chest': ['Upper Chest', 'Lower Chest', 'Inner Chest', 'Outer Chest'],
@@ -84,34 +72,6 @@ const Workout = () => {
     'Obliques': ['Side Plank', 'Russian Twist', 'Woodchopper'],
     'Lower Abs': ['Reverse Crunch', 'Hanging Leg Raise', 'Mountain Climbers'],
     'General': ['Burpees', 'Mountain Climbers', 'Jumping Jacks', 'Bear Crawl']
-  };
-
-  const toggleDropdown = (dropdownName) => {
-    setShowDropdowns(prev => {
-      const newState = {};
-      Object.keys(prev).forEach(key => {
-        newState[key] = key === dropdownName ? !prev[key] : false;
-      });
-      return newState;
-    });
-  };
-
-  const selectDropdownOption = (type, value) => {
-    if (type === 'muscleGroup') {
-      setSelectedMuscleGroup(value);
-      setSelectedSubgroup('Select Subgroup');
-      setSelectedExercise('Select Exercise');
-    } else if (type === 'subgroup') {
-      setSelectedSubgroup(value);
-      setSelectedExercise('Select Exercise');
-    } else if (type === 'exercise') {
-      setSelectedExercise(value);
-      setCurrentVideoUrl(generateVideoUrl(value));
-      setExerciseDetails(null); // Clear AI details when manually selecting
-    } else if (type === 'modalExercise') {
-      setModalExercise(value);
-    }
-    toggleDropdown(type);
   };
 
   const [doneFormOpenFor, setDoneFormOpenFor] = useState(null);
@@ -207,15 +167,10 @@ const Workout = () => {
   const handleDoneFormSubmit = (e, exerciseId) => {
     e.preventDefault();
     // Here you can handle the submitted data (e.g., save to backend)
-    setCompletedExercisesCount(prev => {
-      const newCount = Math.min(prev + 1, totalExercisesCount);
-      if (newCount > 0) {
-        setStreak(1);
-        setWorkoutDuration(prevDuration => prevDuration + Math.floor(Math.random() * 4) + 10); 
-        setCaloriesBurned(prevCalories => prevCalories + Math.floor(Math.random() * 11) + 15); 
-      }
-      return newCount;
-    });
+    const exercise = workoutList.find(item => item.id === exerciseId);
+    if (!exercise) return;
+    setCompletedExercisesCount(count => Math.min(count + 1, totalExercisesCount));
+    setCompletionNotice(`Completed ${exercise.name}.`);
     setWorkoutList(prev => prev.filter(exercise => exercise.id !== exerciseId));
     setDoneFormOpenFor(null);
     setDoneFormData({ weight: '', satisfied: false });
@@ -467,99 +422,46 @@ const Workout = () => {
   };
 
   return (
-    <div className="bg-[#121212] text-white font-sans min-h-screen p-4">
-      <div className="flex flex-col md:flex-row gap-4 w-full">
-        {/* Sidebar - Full width on mobile, fixed width on desktop */}
-        <div className="md:w-48 flex-shrink-0">
-          <Sidebar 
-            userName={user?.name || user?.fullName || user?.firstName || "User"}
-            profilePhoto={user?.profilePicture || null} // This will trigger the AI avatar fallback if no photo
-          />
-        </div>
-
-        {/* Main Content */}
-        <main className="flex-1 bg-[#1E1E1E] p-6 rounded-2xl space-y-6 overflow-y-auto w-full">
-          <p className="text-xs text-gray-400">Home / Workout Tracker</p>
-
-          {/* Welcome */}
-          <section className="bg-[#62E0A1] text-black p-6 rounded-xl">
-            <div className="flex items-center space-x-4">
-              <div className="bg-[#121212] text-[#62E0A1] rounded-full w-10 h-10 flex items-center justify-center">
-                <i className="fas fa-dumbbell"></i>
+    <div className="journal-app">
+      <JournalLayout title="Today’s workout" description="Build your session, then mark off each exercise as you go."
+        sections={[["workout-session", "Session"], ["exercise-library", "Exercise library"], ["workout-videos", "Popular videos"]]}>
+          <section id="workout-session" tabIndex={-1} className="journal-panel" aria-labelledby="workout-session-title">
+            <div className="journal-section-heading">
+              <div>
+                <h2 id="workout-session-title">Session log</h2>
+                <p className="journal-muted">Start with the example exercises or add your own.</p>
               </div>
-              <div className="text-sm">
-                <p className="font-bold">Let's Train Hard, {user?.name || user?.fullName || user?.firstName || "User"}!</p>
-                <p className="text-xs">Your chest and triceps workout is scheduled today. Don't forget to log your reps and sets!</p>
-              </div>
-            </div>
-          </section>
-
-          {/* Workout Summary */}
-          <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="bg-[#121212] rounded-xl p-4 text-center">
-              <div className="bg-[#62E0A1] text-black rounded-full w-8 h-8 flex items-center justify-center mx-auto">
-                <i className="fas fa-calendar-check"></i>
-              </div>
-          <p className="text-sm">Streak</p>
-          <p className="text-lg font-bold">{streak} {streak === 1 ? 'Day' : 'Days'}</p>
-        </div>
-        <div className="bg-[#121212] rounded-xl p-4 text-center">
-          <div className="bg-[#36CFFF] text-black rounded-full w-8 h-8 flex items-center justify-center mx-auto">
-            <i className="fas fa-stopwatch"></i>
-          </div>
-          <p className="text-sm">Workout Duration</p>
-          <p className="text-lg font-bold">{workoutDuration} min</p>
-        </div>
-        <div className="bg-[#121212] rounded-xl p-4 text-center">
-          <div className="bg-[#F2B33D] text-black rounded-full w-8 h-8 flex items-center justify-center mx-auto">
-            <i className="fas fa-fire"></i>
-          </div>
-          <p className="text-sm">Calories Burned</p>
-          <p className="text-lg font-bold">{caloriesBurned} kcal</p>
-        </div>
-      </section>
-
-          {/* Progress Bar */}
-          <section className="bg-[#121212] p-4 rounded-xl">
-            <p className="mb-2 text-sm font-semibold">Workout Completion</p>
-          <p className="mb-1 text-xs">Completed: {completedExercisesCount} / {totalExercisesCount} sets</p>
-          <div className="h-2 bg-gray-700 rounded-full">
-            <div 
-              className="h-2 bg-[#62E0A1] rounded-full" 
-              style={{ width: `${(completedExercisesCount / totalExercisesCount) * 100}%` }}
-            ></div>
-          </div>
-        </section>
-
-          {/* Today's Workout List */}
-          <section className="bg-[#121212] p-4 rounded-xl">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold">Today's Workout</p>
-              <button 
-                onClick={() => setShowAddModal(true)}
-                className="bg-[#62E0A1] text-black px-3 py-1 rounded-full text-xs"
-              >
-                <i className="mr-1 fas fa-plus"></i> Add Exercise
+              <button type="button" onClick={() => setShowAddModal(true)} className="journal-action">
+                <FiPlus aria-hidden="true" /> Add exercise
               </button>
             </div>
-            <ul className="mt-4 space-y-3 text-sm">
+            <div className="session-progress">
+              <p>{completedExercisesCount} of {totalExercisesCount} exercises completed</p>
+              {totalExercisesCount > 0 && <progress aria-label="Session completion" max={totalExercisesCount} value={completedExercisesCount} />}
+            </div>
+            {workoutList.length === 0 && <p className="journal-empty">No exercises left in this session. Add an exercise to keep going.</p>}
+            <p className="journal-notice" role="status">{completionNotice}</p>
+            <ul className="workout-ledger">
               {workoutList.map((exercise) => (
-                <li key={exercise.id} className="pb-2 border-b border-gray-700">
-                  <div className="flex flex-col md:flex-row md:items-center md:gap-4 justify-between">
-                    <div className="flex flex-col md:flex-row md:items-center md:gap-4">
-                      <span>{exercise.name}</span>
-                      <span>{exercise.sets} x {exercise.reps}</span>
+                <li key={exercise.id} className="workout-entry">
+                  <div className="workout-line">
+                    <div className="workout-name">
+                      <strong>{exercise.name}</strong>
+                      <span>{exercise.sets} sets × {exercise.reps} reps</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <button 
                         onClick={() => removeExercise(exercise.id)}
-                        className="text-xs text-red-500 hover:text-red-700"
+                        className="journal-icon"
+                        aria-label={`Remove ${exercise.name}`}
                       >
-                        <i className="fas fa-trash"></i>
+                        <FiTrash2 aria-hidden="true" />
                       </button>
                       <button
                         onClick={() => toggleDoneForm(exercise.id)}
-                        className="text-xs bg-[#62E0A1] text-black px-3 py-1 rounded-full hover:bg-[#4bbd8a] transition"
+                        className="journal-secondary"
+                        aria-label={`Mark ${exercise.name} done`}
+                        aria-expanded={doneFormOpenFor === exercise.id}
                       >
                         Done
                       </button>
@@ -568,17 +470,17 @@ const Workout = () => {
                   {doneFormOpenFor === exercise.id && (
                     <form 
                       onSubmit={(e) => handleDoneFormSubmit(e, exercise.id)} 
-                      className="mt-2 p-4 bg-[#23272e] rounded-xl space-y-3"
+                      className="mt-2 p-4 bg-[var(--journal-panel)] rounded-xl space-y-3"
                     >
                       <div>
-                        <label className="block text-sm mb-1" htmlFor={`weight-${exercise.id}`}>Today's Weight Lifted</label>
+                        <label className="block text-sm mb-1" htmlFor={`weight-${exercise.id}`}>Today’s weight lifted</label>
                         <input
                           id={`weight-${exercise.id}`}
                           name="weight"
                           type="number"
                           value={doneFormData.weight}
                           onChange={handleDoneFormChange}
-                          className="w-full p-2 rounded bg-[#1E1E1E] border border-gray-600 text-white"
+                          className="w-full p-2 rounded bg-[var(--journal-panel)] border border-gray-600 text-white"
                           min="0"
                           step="any"
                           required
@@ -597,9 +499,9 @@ const Workout = () => {
                       </div>
                       <button
                         type="submit"
-                        className="bg-[#62E0A1] text-black px-4 py-2 rounded-full font-semibold hover:bg-[#4bbd8a] transition"
+                        className="journal-action"
                       >
-                        Submit
+                        Log completion
                       </button>
                     </form>
                   )}
@@ -609,20 +511,20 @@ const Workout = () => {
           </section>
 
           {/* Video Demonstration Area */}
-          <section className="bg-[#121212] p-4 rounded-xl">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-semibold">Exercise Video Demonstration</p>
-              <div className="flex gap-2">
+          <section id="exercise-library" tabIndex={-1} className="journal-panel" aria-labelledby="exercise-library-title">
+            <div className="journal-section-heading">
+              <h2 id="exercise-library-title">Exercise library</h2>
+              <div className="journal-tools">
                 <button 
                   onClick={() => setShowPreferencesModal(true)}
-                  className="bg-[#F2B33D] text-black px-3 py-1 rounded-full text-xs font-semibold hover:scale-105 transition"
+                  className="journal-secondary"
                 >
                   <i className="mr-1 fas fa-robot"></i> AI Preferences
                 </button>
                 <button 
                   onClick={getAIRecommendations}
                   disabled={isLoadingRecommendations || selectedMuscleGroup === 'Select Muscle Group'}
-                  className="bg-[#36CFFF] text-black px-3 py-1 rounded-full text-xs font-semibold hover:scale-105 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="journal-secondary"
                 >
                   {isLoadingRecommendations ? (
                     <><i className="mr-1 fas fa-spinner fa-spin"></i> Loading...</>
@@ -668,26 +570,19 @@ const Workout = () => {
                   label="Exercise"
                   options={getCurrentExerciseOptions()}
                   value={selectedExercise === 'Select Exercise' ? '' : selectedExercise}
-                  onChange={opt => setSelectedExercise(opt)}
+                  onChange={opt => {
+                    setSelectedExercise(opt);
+                    setCurrentVideoUrl(generateVideoUrl(opt));
+                    setExerciseDetails(null);
+                  }}
                   placeholder="Select Exercise"
                 />
               </div>
             </div>
             
-            {/* Video iframe */}
-            <div className="aspect-w-16 aspect-h-9">
-              <iframe 
-                className="w-full h-96 rounded-xl" 
-                src={currentVideoUrl}
-                title={`${selectedExercise} Demo Video`}
-                frameBorder="0" 
-                allowFullScreen
-              ></iframe>
-            </div>
-
             {/* Quick Exercise Access */}
-            <div className="mt-4 p-3 bg-[#1A1A1A] rounded-xl">
-              <p className="text-sm font-semibold mb-3 text-[#62E0A1]">Quick Access - Popular Exercises</p>
+            <div className="workout-quick">
+              <p className="text-sm font-semibold mb-3 text-[var(--journal-accent)]">Quick picks</p>
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
                 {[
                   'Push-Ups', 'Bench Press', 'Barbell Squat', 'Pull Ups', 
@@ -700,7 +595,7 @@ const Workout = () => {
                       setCurrentVideoUrl(generateVideoUrl(exercise));
                       setExerciseDetails(null);
                     }}
-                    className="text-xs p-2 bg-[#2A2A2A] hover:bg-[#36CFFF] hover:text-black rounded-lg transition font-medium"
+                    className="text-xs p-2 bg-[var(--journal-panel)] hover:bg-[var(--journal-accent)] hover:text-black rounded-lg transition font-medium"
                   >
                     {exercise}
                   </button>
@@ -711,7 +606,7 @@ const Workout = () => {
                       <button
                         key={`ai-${index}` }
                         onClick={() => selectAIExercise(exercise)}
-                        className="text-xs p-2 bg-[#1E1E1E] hover:bg-[#36CFFF] hover:text-black rounded-lg transition font-medium"
+                        className="text-xs p-2 bg-[var(--journal-panel)] hover:bg-[var(--journal-accent)] hover:text-black rounded-lg transition font-medium"
                       >
                         {exercise.name}
                       </button>
@@ -721,39 +616,43 @@ const Workout = () => {
               </div>
             </div>
 
+            <div className="workout-video">
+              <iframe loading="lazy" src={currentVideoUrl} title={`${selectedExercise === 'Select Exercise' ? 'Exercise' : selectedExercise} Demo Video`} allowFullScreen />
+            </div>
+
             {/* Exercise Details and Mistakes Section */}
             <div className="mt-6 space-y-4">
               {exerciseDetails && (
-                <div className="p-4 rounded-xl bg-[#1a2332] border-l-4 border-[#36CFFF]">
+                <div className="p-4 rounded-xl bg-[var(--journal-panel)] border-l-4 border-[var(--journal-accent)]">
                   <div className="flex items-center mb-2">
-                    <span className="text-2xl mr-2 text-[#36CFFF]">🤖</span>
-                    <span className="font-extrabold text-lg text-[#36CFFF] tracking-wide">AI Exercise Insights</span>
+                    <span className="text-2xl mr-2 text-[var(--journal-accent)]">🤖</span>
+                    <span className="font-extrabold text-lg text-[var(--journal-accent)] tracking-wide">AI Exercise Insights</span>
                   </div>
                   <div className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
                     <div>
-                      <p className="font-semibold text-[#36CFFF] mb-1">Difficulty Level:</p>
+                      <p className="font-semibold text-[var(--journal-accent)] mb-1">Difficulty Level:</p>
                       <p className="text-gray-300">{exerciseDetails.difficulty}/5</p>
                     </div>
                     <div>
-                      <p className="font-semibold text-[#36CFFF] mb-1">Recommended Sets x Reps:</p>
+                      <p className="font-semibold text-[var(--journal-accent)] mb-1">Recommended Sets x Reps:</p>
                       <p className="text-gray-300">{exerciseDetails.setsRepsRecommendation}</p>
                     </div>
                     <div className="md:col-span-2">
-                      <p className="font-semibold text-[#36CFFF] mb-1">Primary Muscles:</p>
+                      <p className="font-semibold text-[var(--journal-accent)] mb-1">Primary Muscles:</p>
                       <p className="text-gray-300">{exerciseDetails.primaryMuscles?.join(', ')}</p>
                     </div>
                     <div className="md:col-span-2">
-                      <p className="font-semibold text-[#36CFFF] mb-1">Form Instructions:</p>
+                      <p className="font-semibold text-[var(--journal-accent)] mb-1">Form Instructions:</p>
                       <p className="text-gray-300">{exerciseDetails.instructions}</p>
                     </div>
                   </div>
                 </div>
               )}
 
-              <div className="p-4 rounded-xl bg-[#23272e] shadow-inner border-l-4 border-[#F2B33D]">
+              <div className="p-4 rounded-xl bg-[var(--journal-panel)] shadow-inner border-l-4 border-[var(--journal-accent)]">
                 <div className="flex items-center mb-2">
-                  <span className="text-2xl mr-2 text-[#F2B33D]">⚠</span>
-                  <span className="font-extrabold text-lg text-[#F2B33D] tracking-wide">Common Mistakes</span>
+                  <span className="text-2xl mr-2 text-[var(--journal-accent)]">⚠</span>
+                  <span className="font-extrabold text-lg text-[var(--journal-accent)] tracking-wide">Common Mistakes</span>
                 </div>
                 <ul className="list-disc list-inside space-y-2 text-sm text-[#ffe6b3] font-semibold">
                   {exerciseDetails && exerciseDetails.commonMistakes ? (
@@ -775,11 +674,8 @@ const Workout = () => {
 
 
           {/* Popular Workout Videos Section */}
-          <section className="bg-[#121212] p-4 rounded-xl">
-            <div className="flex items-center mb-4">
-              <span className="mr-2 text-2xl">🎥</span>
-              <p className="text-lg font-semibold">Popular Workout Videos</p>
-            </div>
+          <section id="workout-videos" tabIndex={-1} className="journal-panel" aria-labelledby="workout-videos-title">
+            <h2 id="workout-videos-title" className="mb-4">Popular workout videos</h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {[
                 {
@@ -833,7 +729,7 @@ const Workout = () => {
               ].map((video, index) => (
                 <div 
                   key={index}
-                  className="bg-[#1E1E1E] rounded-xl overflow-hidden border border-gray-700 hover:border-[#62E0A1] transition cursor-pointer"
+                  className="bg-[var(--journal-panel)] rounded-xl overflow-hidden border border-gray-700 hover:border-[var(--journal-accent)] transition cursor-pointer"
                   onClick={() => {
                     setSelectedExercise(video.exercise);
                     setCurrentVideoUrl(`https://www.youtube.com/embed/${video.videoId}`);
@@ -851,8 +747,8 @@ const Workout = () => {
                     </div>
                     <div className="absolute top-2 left-2">
                       <span className={`text-xs px-2 py-1 rounded-full font-semibold ${
-                        video.difficulty === 'Beginner' ? 'bg-[#62E0A1] text-black' :
-                        video.difficulty === 'Intermediate' ? 'bg-[#F2B33D] text-black' :
+                        video.difficulty === 'Beginner' ? 'bg-[var(--journal-accent)] text-black' :
+                        video.difficulty === 'Intermediate' ? 'bg-[var(--journal-accent)] text-black' :
                         'bg-[#FF6B6B] text-white'
                       }`}>
                         {video.difficulty}
@@ -863,8 +759,8 @@ const Workout = () => {
                     <h3 className="font-semibold text-white text-sm mb-1">{video.title}</h3>
                     <p className="text-xs text-gray-400 mb-2">{video.description}</p>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-[#36CFFF]">{video.exercise}</span>
-                      <button className="text-xs bg-[#62E0A1] text-black px-3 py-1 rounded-full font-semibold hover:scale-105 transition">
+                      <span className="text-xs text-[var(--journal-accent)]">{video.exercise}</span>
+                      <button className="text-xs bg-[var(--journal-accent)] text-black px-3 py-1 rounded-full font-semibold hover:scale-105 transition">
                         Watch
                       </button>
                     </div>
@@ -873,24 +769,11 @@ const Workout = () => {
               ))}
             </div>
           </section>
-        </main>
-      </div>
+      </JournalLayout>
 
       {/* AI Preferences Modal */}
       {showPreferencesModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm">
-          <div className="bg-[#121212] p-8 rounded-2xl shadow-xl w-full max-w-2xl relative max-h-[90vh] overflow-y-auto">
-            <button 
-              onClick={() => setShowPreferencesModal(false)}
-              className="absolute text-xl text-gray-400 top-3 right-3 hover:text-white"
-            >
-              ×
-            </button>
-            <h2 className="flex items-center justify-center mb-6 text-xl font-bold text-center">
-              <span className="mr-2 text-2xl">🤖</span>
-              AI Workout Preferences
-            </h2>
-            
+        <JournalDialog title="AI workout preferences" onClose={() => setShowPreferencesModal(false)}>
             <div className="space-y-6">
               {/* Fitness Goals */}
               <div>
@@ -902,8 +785,8 @@ const Workout = () => {
                       onClick={() => togglePreferenceArray('goals', goal)}
                       className={`text-xs p-2 rounded-lg border transition ${
                         userPreferences.goals.includes(goal)
-                          ? 'bg-[#36CFFF] text-black border-[#36CFFF]'
-                          : 'bg-[#1E1E1E] text-gray-300 border-gray-600 hover:border-[#36CFFF]'
+                          ? 'bg-[var(--journal-accent)] text-black border-[var(--journal-accent)]'
+                          : 'bg-[var(--journal-panel)] text-gray-300 border-gray-600 hover:border-[var(--journal-accent)]'
                       }`}
                     >
                       {goal}
@@ -915,15 +798,15 @@ const Workout = () => {
               {/* Experience Level */}
               <div>
                 <label className="block mb-2 text-sm font-semibold">Experience Level</label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {['Beginner', 'Intermediate', 'Advanced'].map((level) => (
                     <button
                       key={level}
                       onClick={() => updatePreference('experience', level)}
                       className={`text-xs p-2 rounded-lg border transition ${
                         userPreferences.experience === level
-                          ? 'bg-[#62E0A1] text-black border-[#62E0A1]'
-                          : 'bg-[#1E1E1E] text-gray-300 border-gray-600 hover:border-[#62E0A1]'
+                          ? 'bg-[var(--journal-accent)] text-black border-[var(--journal-accent)]'
+                          : 'bg-[var(--journal-panel)] text-gray-300 border-gray-600 hover:border-[var(--journal-accent)]'
                       }`}
                     >
                       {level}
@@ -942,8 +825,8 @@ const Workout = () => {
                       onClick={() => togglePreferenceArray('equipment', equipment)}
                       className={`text-xs p-2 rounded-lg border transition ${
                         userPreferences.equipment.includes(equipment)
-                          ? 'bg-[#F2B33D] text-black border-[#F2B33D]'
-                          : 'bg-[#1E1E1E] text-gray-300 border-gray-600 hover:border-[#F2B33D]'
+                          ? 'bg-[var(--journal-accent)] text-black border-[var(--journal-accent)]'
+                          : 'bg-[var(--journal-panel)] text-gray-300 border-gray-600 hover:border-[var(--journal-accent)]'
                       }`}
                     >
                       {equipment}
@@ -962,8 +845,8 @@ const Workout = () => {
                       onClick={() => togglePreferenceArray('bodyParts', part)}
                       className={`text-xs p-2 rounded-lg border transition ${
                         userPreferences.bodyParts.includes(part)
-                          ? 'bg-[#36CFFF] text-black border-[#36CFFF]'
-                          : 'bg-[#1E1E1E] text-gray-300 border-gray-600 hover:border-[#36CFFF]'
+                          ? 'bg-[var(--journal-accent)] text-black border-[var(--journal-accent)]'
+                          : 'bg-[var(--journal-panel)] text-gray-300 border-gray-600 hover:border-[var(--journal-accent)]'
                       }`}
                     >
                       {part}
@@ -985,62 +868,30 @@ const Workout = () => {
                     generateWorkoutFromPreferences();
                     setShowPreferencesModal(false);
                   }}
-                  className="px-6 py-2 rounded-full bg-[#62E0A1] text-black font-semibold hover:scale-105 flex items-center"
+                  className="px-6 py-2 rounded-full bg-[var(--journal-accent)] text-black font-semibold hover:scale-105 flex items-center"
                 >
                   <i className="mr-2 fas fa-magic"></i>
                   Generate AI Workout
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </JournalDialog>
       )}
 
       {/* Add Exercise Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm">
-          <div className="bg-[#121212] p-8 rounded-2xl shadow-xl w-full max-w-md relative">
-            <button 
-              onClick={() => setShowAddModal(false)}
-              className="absolute text-xl text-gray-400 top-3 right-3 hover:text-white"
-            >
-              ×
-            </button>
-            <h2 className="mb-6 text-xl font-bold text-center">Add Exercise</h2>
+        <JournalDialog title="Add exercise" onClose={() => setShowAddModal(false)}>
             <form onSubmit={addExercise} className="space-y-4">
+              <CustomDropdown label="Exercise name" options={getAllExercises()} value={modalExercise === 'Select Exercise' ? '' : modalExercise}
+                onChange={setModalExercise} placeholder="Select Exercise" />
               <div>
-                <label className="block mb-1 text-sm">Exercise Name</label>
-                <div className="relative">
-                  <button 
-                    type="button" 
-                    className="w-full p-3 bg-[#1E1E1E] text-white border border-gray-600 rounded-xl text-left flex justify-between items-center"
-                    onClick={() => toggleDropdown('modalExercise')}
-                  >
-                    <span>{modalExercise}</span>
-                    <span className="text-gray-400">⌄</span>
-                  </button>
-                  {showDropdowns.modalExercise && (
-                    <div className="absolute top-full left-0 right-0 bg-[#1e1e1e] border border-gray-600 rounded-xl mt-1 max-h-48 overflow-y-auto z-50">
-                      {getAllExercises().map((exercise) => (
-                        <div 
-                          key={exercise}
-                          className="p-3 cursor-pointer hover:bg-[#2a2a2a] rounded-lg m-1"
-                          onClick={() => selectDropdownOption('modalExercise', exercise)}
-                        >
-                          {exercise}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div>
-                <label className="block mb-1 text-sm">Sets</label>
+                <label className="block mb-1 text-sm" htmlFor="exercise-sets">Sets</label>
                 <input 
                   type="number" 
+                  id="exercise-sets"
                   value={modalSets}
                   onChange={(e) => setModalSets(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-gray-600 bg-[#1E1E1E] text-white" 
+                  className="w-full p-3 rounded-xl border border-gray-600 bg-[var(--journal-panel)] text-white"
                   min="1" 
                   max="20" 
                   placeholder="e.g. 3" 
@@ -1048,12 +899,13 @@ const Workout = () => {
                 />
               </div>
               <div>
-                <label className="block mb-1 text-sm">Reps</label>
+                <label className="block mb-1 text-sm" htmlFor="exercise-reps">Reps</label>
                 <input 
                   type="number" 
+                  id="exercise-reps"
                   value={modalReps}
                   onChange={(e) => setModalReps(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-gray-600 bg-[#1E1E1E] text-white" 
+                  className="w-full p-3 rounded-xl border border-gray-600 bg-[var(--journal-panel)] text-white"
                   min="1" 
                   max="50" 
                   placeholder="e.g. 12" 
@@ -1070,14 +922,13 @@ const Workout = () => {
                 </button>
                 <button 
                   type="submit" 
-                  className="px-6 py-2 rounded-full bg-[#62E0A1] text-black font-semibold hover:scale-105"
+                  className="px-6 py-2 rounded-full bg-[var(--journal-accent)] text-black font-semibold hover:scale-105"
                 >
-                  Add
+                  Add to workout
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </JournalDialog>
       )}
     </div>
   );

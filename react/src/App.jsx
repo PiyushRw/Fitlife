@@ -1,7 +1,10 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import '@fortawesome/fontawesome-free/css/fontawesome.css';
+import '@fortawesome/fontawesome-free/css/solid.css';
 import './App.css';
 import './index.css'; // Import global styles
+import './journal.css';
 import Spinner from './components/Spinner';
 import Navigation from './components/Navigation';
 

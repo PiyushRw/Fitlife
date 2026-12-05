@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import ApiService from '../utils/api';
 import { eventBus } from '../utils/eventBus';
 
@@ -17,6 +17,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [authLoading, setAuthLoading] = useState(false);
+  const clearError = useCallback(() => setError(null), []);
 
   // Check if user is authenticated on app load
   useEffect(() => {
@@ -272,7 +273,7 @@ export const AuthProvider = ({ children }) => {
     changePassword,
     refreshUser,
     // Error handling
-    clearError: () => setError(null),
+    clearError,
     setError,
     // Token
     token: ApiService.getToken()

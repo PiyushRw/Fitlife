@@ -107,7 +107,7 @@ class ApiService {
       }
 
       // Handle 401 Unauthorized
-      if (response.status === 401) {
+      if (response.status === 401 && cleanEndpoint !== 'api/v1/auth/login') {
         // Remove invalid token
         this.removeToken();
         // Redirect to login or handle as needed

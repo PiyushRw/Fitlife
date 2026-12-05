@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { FiMessageSquare } from 'react-icons/fi';
 import { getFitnessChat, analyzeWorkoutImage } from '../utils/geminiApi'; // Import Gemini API functions
 
 const AIAssistant = () => {
@@ -169,26 +170,25 @@ const AIAssistant = () => {
   return (
     <>
       {/* Floating AI Assistant Button */}
-      <div
+      <button
+        type="button"
         id="ai-assistant-box"
-        className="fixed bottom-8 right-8 bg-[#1E1E1E] border-4 border-[#62E0A1] rounded-full shadow-xl w-16 h-16 flex items-center justify-center hover:shadow-2xl transition-all z-50 cursor-pointer group"
+        className="journal-icon journal-assistant"
+        aria-label="AI assistant"
+        aria-expanded={isOpen}
+        aria-controls="aiBox"
         onClick={toggleChat}
       >
-        <img
-          src="https://img.icons8.com/fluency/96/chatbot.png"
-          alt="AI Assistant Icon"
-          className="w-10 h-10 animate-bounce-slow group-hover:scale-110 transition-transform duration-300"
-        />
-      </div>
+        <FiMessageSquare aria-hidden="true" />
+      </button>
 
       {/* AI Chat Box */}
       <div
         id="aiBox"
+        hidden={!isOpen && !isClosing}
         className={`${
-          isOpen || isClosing ? 'block' : 'hidden'
-        } fixed bottom-32 right-6 bg-[#1E1E1E]/95 backdrop-blur-md border border-[#2a2a2a] rounded-2xl shadow-2xl w-[430px] max-w-full min-h-[450px] p-5 ${
           isClosing ? 'animate-soft-close' : 'animate-soft-open'
-        } z-50 flex flex-col`}
+        } journal-chat`}
       >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">

@@ -36,5 +36,6 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:4177/
           node tests/landing-smoke.cjs
           node tests/nutrition-smoke.cjs
+          node tests/journal-smoke.cjs
         shell: bash
         working-directory: react
