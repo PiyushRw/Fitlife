@@ -11,6 +11,7 @@ import { createGoogleHandlers } from '../controllers/googleOAuth.js';
 import AppError from '../utils/appError.js';
 import { accounts } from './accounts.js';
 import { cleanText, isObject, names, preferencesView, profilePatch } from './profile.js';
+import { workoutRouter } from './workouts.js';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const emailPattern = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
@@ -28,8 +29,9 @@ const sendUser = (res, user, message) => {
   res.json({ success: true, ...(message && { message }), data: { user } });
 };
 
-function accountRouter(store, google) {
+function apiRouter(db, google) {
   const router = express.Router();
+  const store = accounts(db);
   const tokenFor = id => jwt.sign({ id }, process.env.JWT_SECRET, {
     algorithm: 'HS256', expiresIn: process.env.JWT_EXPIRE || '7d',
   });
@@ -132,6 +134,7 @@ function accountRouter(store, google) {
   router.get('/users/stats', protect, (req, res) => {
     res.json({ success: true, data: { user: req.user, stats: { totalWorkouts: 0, totalCalories: 0, streakDays: 0 } } });
   });
+  router.use('/workouts', workoutRouter(db, { protect, authenticatedUser }));
   return router;
 }
 
@@ -151,7 +154,12 @@ export function createPostgresApp({ db = database, google } = {}) {
         EXISTS (SELECT FROM fitlife.schema_migrations WHERE filename = $1)
         AND has_table_privilege('fitlife.users', 'SELECT') AND has_table_privilege('fitlife.users', 'INSERT')
         AND has_table_privilege('fitlife.users', 'UPDATE') AND has_table_privilege('fitlife.contact_messages', 'SELECT')
-        AND has_table_privilege('fitlife.contact_messages', 'INSERT') AS ready`, ['202612060001_fitlife.sql']);
+        AND has_table_privilege('fitlife.contact_messages', 'INSERT')
+        AND (SELECT bool_and(has_table_privilege(table_name, privilege)) FROM (VALUES
+          ('fitlife.workouts', 'SELECT'), ('fitlife.workouts', 'INSERT'), ('fitlife.workouts', 'UPDATE'), ('fitlife.workouts', 'DELETE'),
+          ('fitlife.workout_exercises', 'SELECT'), ('fitlife.workout_exercises', 'INSERT'), ('fitlife.workout_exercises', 'DELETE'),
+          ('fitlife.exercises', 'SELECT'), ('fitlife.exercises', 'INSERT')) AS grants(table_name, privilege)) AS ready`,
+      ['202612060001_fitlife.sql']);
       if (row.ready) return res.json({ success: true, database: 'postgresql', status: 'ready' });
     } catch { /* Connection and schema details stay server-side. */ }
     res.status(503).json({ success: false, database: 'postgresql', status: 'unavailable' });
@@ -163,7 +171,7 @@ export function createPostgresApp({ db = database, google } = {}) {
     standardHeaders: true, legacyHeaders: false,
     message: { success: false, error: 'Too many requests from this IP, please try again later.' },
   }));
-  app.use('/api/v1', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, accountRouter(accounts(db), google));
+  app.use('/api/v1', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, apiRouter(db, google));
 
   app.post('/api/v1/contact', asyncHandler(async (req, res) => {
     const [name, email, subject, message] = ['name', 'email', 'subject', 'message'].map(key => cleanText(req.body?.[key]));

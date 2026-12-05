@@ -15,6 +15,7 @@ process.env.JWT_SECRET = 'integration-fixture-signing-key-not-for-production';
 const { closeDatabase, createDatabase, migrate } = await import('../postgres/database.js');
 const inspect = new pg.Pool({ connectionString: url.href });
 const emails = [];
+const exerciseNames = [];
 const prefix = '/api/v1';
 let api;
 let migrated = false;
@@ -40,6 +41,7 @@ after(async () => {
     if (migrated) {
       await inspect.query('DELETE FROM fitlife.contact_messages WHERE email = ANY($1)', [emails]);
       await inspect.query('DELETE FROM fitlife.users WHERE email = ANY($1)', [emails]);
+      await inspect.query('DELETE FROM fitlife.exercises WHERE name = ANY($1)', [exerciseNames]);
     }
   } finally {
     await Promise.all([inspect.end(), closeDatabase?.()]);
@@ -191,13 +193,112 @@ test('readiness and writes fail without leaking connection details; liveness sta
   }
 });
 
-test('the core preview refuses production startup and does not mount Mongo workloads', async () => {
+test('workout lifecycle preserves ordered exercise joins and owner-only private data', async () => {
+  const { body: { data: owner } } = await register(credentials()).expect(201);
+  const { body: { data: reader } } = await register(credentials()).expect(201);
+  const auth = bearer(owner.token);
+  const root = `${prefix}/workouts`;
+  const exerciseInput = { name: `Fixture squat ${crypto.randomUUID()}`, category: 'strength',
+    difficulty: 'beginner', equipment: ['bodyweight'], muscleGroups: ['quads'],
+    instructions: ['Stand up slowly'], estimatedDuration: 5 };
+  exerciseNames.push(exerciseInput.name);
+  const { body: { data: exercise } } = await api.post(`${root}/exercises`).set('Authorization', auth)
+    .send(exerciseInput).expect(201);
+  assert.ok(exercise._id);
+  await api.get(`${root}/exercises/${exercise._id}`).expect(200).expect(({ body }) => {
+    assert.deepEqual(body.data.instructions, exerciseInput.instructions);
+  });
+  await api.get(`${root}/exercises`).query({ search: exerciseInput.name, equipment: 'bodyweight', muscleGroups: 'quads' })
+    .expect(200).expect(({ body }) => assert.deepEqual(body.data.map(item => item._id), [exercise._id]));
+
+  const draft = { title: 'Private fixture', type: 'strength', difficulty: 'beginner', duration: 20,
+    exercises: [{ exercise: exercise._id, reps: 8 }, { exercise: exercise._id, sets: 4, rest: 0 }] };
+  const { body: { data: workout } } = await api.post(root).set('Authorization', auth).send(draft).expect(201);
+  const path = `${root}/${workout._id}`;
+  assert.equal(workout.createdBy, owner.user._id);
+  assert.equal(workout.totalExercises, 2);
+  assert.equal(workout.totalDuration, 3);
+  assert.deepEqual(workout.rating, { average: 0, count: 0 });
+  await api.get(path).expect(404);
+  await api.get(path).set('Authorization', bearer(reader.token)).expect(404);
+  await api.get(`${root}/my/workouts`).set('Authorization', bearer(reader.token))
+    .expect(200).expect(({ body }) => assert.equal(body.count, 0));
+  await api.get(path).set('Authorization', auth).expect(200).expect(({ body }) => {
+    assert.deepEqual(body.data.exercises.map(item => [item.exercise._id, item.reps]), [[exercise._id, 8], [exercise._id, 10]]);
+    assert.deepEqual(body.data.createdBy, { _id: owner.user._id, firstName: 'Fixture', lastName: '' });
+  });
+
+  const missing = crypto.randomUUID();
+  await api.post(root).set('Authorization', auth).send({ ...draft, title: 'Missing fixture exercise',
+    exercises: [{ exercise: exercise._id }, { exercise: missing }] }).expect(400);
+  await api.put(path).set('Authorization', auth).send({ title: 'Uncommitted fixture',
+    exercises: [{ exercise: exercise._id }, { exercise: missing }] }).expect(400);
+  assert.deepEqual((await inspect.query(`SELECT w.title, array_agg(we.position ORDER BY we.position) AS positions
+    FROM fitlife.workouts w JOIN fitlife.workout_exercises we ON we.workout_id = w.id
+    WHERE w.user_id = $1 GROUP BY w.id`, [owner.user._id])).rows, [{ title: draft.title, positions: [0, 1] }]);
+  assert.equal((await inspect.query('SELECT count(*)::int AS count FROM fitlife.workouts WHERE user_id = $1',
+    [owner.user._id])).rows[0].count, 1);
+
+  const tag = crypto.randomUUID();
+  await api.put(path).set('Authorization', auth)
+    .send({ isPublic: true, tags: [tag], completedCount: 2, exercises: [draft.exercises[1]] }).expect(200);
+  await api.get(root).query({ type: 'strength', search: tag, limit: 1 }).expect(200).expect(({ body }) => {
+    assert.deepEqual(body.pagination, { page: 1, limit: 1, total: 1, pages: 1 });
+    assert.equal(body.data[0]._id, workout._id);
+    assert.equal(body.data[0].createdBy._id, owner.user._id);
+  });
+  await api.get(root).query({ search: tag, limit: 1, page: 2 }).expect(200).expect(({ body }) => {
+    assert.equal(body.pagination.total, 1);
+    assert.equal(body.count, 0);
+  });
+  await api.get(path).expect(200).expect(({ body }) => {
+    assert.equal(body.data.completedCount, 2);
+    assert.equal(body.data.exercises.length, 1);
+    assert.equal(body.data.exercises[0].sets, 4);
+  });
+  await api.get(`${root}/my/workouts`).set('Authorization', auth).expect(200).expect(({ body }) => {
+    assert.equal(body.count, 1);
+    assert.equal(body.data[0].exercises[0].exercise, exercise._id);
+  });
+  await api.put(path).set('Authorization', bearer(reader.token)).send({ title: 'Reader fixture' }).expect(404);
+  await api.delete(path).set('Authorization', bearer(reader.token)).expect(404);
+  await Promise.all([2, 3, 5].map((rating, i) => api.post(`${path}/rate`)
+    .set('Authorization', i === 0 ? auth : bearer(reader.token)).send({ rating }).expect(200)));
+  await api.get(path).expect(200).expect(({ body }) => assert.deepEqual(body.data.rating, { average: 3.3, count: 3 }));
+  await api.delete(path).set('Authorization', auth).expect(200);
+  await api.get(path).expect(404);
+  assert.equal((await inspect.query('SELECT 1 FROM fitlife.workout_exercises WHERE workout_id = $1', [workout._id])).rowCount, 0);
+});
+
+test('browser-shaped AI workout saves the template and its catalog exercise together', async () => {
+  const { body: { data: owner } } = await register(credentials()).expect(201);
+  const auth = bearer(owner.token);
+  const root = `${prefix}/workouts`;
+  const name = `Fixture plank ${crypto.randomUUID()}`;
+  exerciseNames.push(name);
+  const input = { userPreferences: { experience: 'Beginner', goals: ['Build Strength'] },
+    aiWorkoutData: { exercises: [{ name, sets: 4, reps: 8, rest: 45, notes: 'Fixture note' }] } };
+  const { body: { data } } = await api.post(`${root}/ai-generate`).set('Authorization', auth).send(input).expect(201);
+  assert.equal(data.exercisesCount, 1);
+  assert.equal(data.workout.isTemplate, true);
+  assert.equal(data.workout.isPublic, false);
+  assert.equal(data.workout.exercises[0].rest, 45);
+  const { rows } = await inspect.query(`SELECT e.name, we.details->>'notes' AS notes
+     FROM fitlife.workout_exercises we JOIN fitlife.exercises e ON e.id = we.exercise_id WHERE we.workout_id = $1`,
+  [data.workout._id]);
+  assert.deepEqual(rows, [{ name, notes: 'Fixture note' }]);
+  await api.post(`${root}/ai-generate`).set('Authorization', auth).send(input).expect(201);
+  assert.equal((await inspect.query('SELECT id FROM fitlife.exercises WHERE name = $1', [name])).rowCount, 1);
+});
+
+test('the PostgreSQL preview refuses production startup and does not mount Mongo workloads', async () => {
   const production = spawnSync(process.execPath, ['server-postgres.js'], {
     cwd: new URL('../', import.meta.url), env: { ...process.env, NODE_ENV: 'production' }, encoding: 'utf8',
   });
   assert.equal(production.status, 1);
   assert.match(production.stderr, /preview is disabled outside local development and tests/);
-  for (const workload of ['workouts', 'nutrition', 'ai-assistant', 'fitness-advice', 'testimonials']) {
+  for (const workload of ['nutrition/plans', 'ai-assistant/chat-history', 'testimonials']) {
     await api.get(`${prefix}/${workload}`).expect(404);
   }
+  await api.post(`${prefix}/fitness-advice/advice`).expect(404);
 });
