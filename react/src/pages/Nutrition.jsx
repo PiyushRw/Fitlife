@@ -1,59 +1,39 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import FitLifeLogo from '../components/FitLifeLogo';
-import Sidebar from '../components/Sidebar';
+import { FiCamera } from 'react-icons/fi';
+import JournalLayout from '../components/JournalLayout';
+import JournalDialog from '../components/JournalDialog';
 import NutritionCarousel from '../components/NutritionCarousel';
 import Spinner from '../components/Spinner';
 import ApiService from '../utils/api';
 import '../components/NutritionCarousel.css';
 
 const Nutrition = () => {
-  const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isLogging, setIsLogging] = useState(false);
   const [logFeedback, setLogFeedback] = useState(null);
 
   // Add state for daily intake stats
-  const [dailyIntake, setDailyIntake] = useState({
-    totalNutrients: {
-      calories: 0,
-      protein: 0,
-      carbohydrates: 0,
-      fats: 0
-    },
-    targetNutrients: {
-      calories: 2000,
-      protein: 150,
-      carbohydrates: 250,
-      fats: 65
-    },
-    progress: {
-      calories: 0,
-      protein: 0,
-      carbohydrates: 0,
-      fats: 0
-    },
-    remaining: {
-      calories: 2000,
-      protein: 150,
-      carbohydrates: 250,
-      fats: 65
-    }
-  });
+  const [dailyIntake, setDailyIntake] = useState(null);
+  const [intakeFailed, setIntakeFailed] = useState(false);
+  const [planFailed, setPlanFailed] = useState(false);
+  const [generationFailed, setGenerationFailed] = useState(false);
 
   // Add state for AI meal plan from database
   const [aiMealPlan, setAiMealPlan] = useState(null);
-  const [loadingMealPlan, setLoadingMealPlan] = useState(false);
+  const [loadingMealPlan, setLoadingMealPlan] = useState(true);
 
   // Plan History State
   const [planHistory, setPlanHistory] = useState([]);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [historyFailed, setHistoryFailed] = useState(false);
 
   // Place this at the top level inside Nutrition component, after useState declarations:
   const fetchAiMealPlan = async () => {
     setLoadingMealPlan(true);
+    setPlanFailed(false);
     try {
       console.log('🔍 Fetching AI meal plan...');
       const response = await ApiService.getLatestAiPlan();
@@ -65,6 +45,7 @@ const Nutrition = () => {
         console.log('❌ No AI meal plan data or success is false');
       }
     } catch (error) {
+      if (error.status !== 404) setPlanFailed(true);
       console.error('❌ Error fetching AI meal plan:', error);
     } finally {
       setLoadingMealPlan(false);
@@ -74,6 +55,7 @@ const Nutrition = () => {
   // Fetch real nutrition plan history from database
   const fetchPlanHistory = async () => {
     setLoadingHistory(true);
+    setHistoryFailed(false);
     try {
       console.log('🔍 Fetching real plan history...');
       const response = await ApiService.getPlanHistory();
@@ -86,6 +68,7 @@ const Nutrition = () => {
         setPlanHistory([]);
       }
     } catch (error) {
+      setHistoryFailed(true);
       console.error('❌ Error fetching plan history:', error);
       setPlanHistory([]);
     } finally {
@@ -95,8 +78,8 @@ const Nutrition = () => {
 
   // Show real plan history modal
   const handleShowHistory = async () => {
-    await fetchPlanHistory();
     setShowHistoryModal(true);
+    await fetchPlanHistory();
   };
 
   React.useEffect(() => {
@@ -112,9 +95,7 @@ const Nutrition = () => {
           return;
         }
         const user = await ApiService.getProfile();
-        if (user && (user._id || user.id)) {
-          setProfileData(user);
-        } else {
+        if (!user || (!user._id && !user.id)) {
           console.error('Invalid profile data structure:', user);
           throw new Error('Could not retrieve user profile data');
         }
@@ -137,8 +118,11 @@ const Nutrition = () => {
         const response = await ApiService.getDailyIntake();
         if (response.success) {
           setDailyIntake(response.data);
+        } else {
+          setIntakeFailed(true);
         }
       } catch (error) {
+        setIntakeFailed(true);
         console.error('Error fetching daily intake:', error);
       }
     };
@@ -148,11 +132,6 @@ const Nutrition = () => {
   // Add useEffect to fetch plan history on component mount
   React.useEffect(() => {
     fetchPlanHistory();
-  }, []);
-
-  // Add useEffect to fetch AI meal plan from database
-  React.useEffect(() => {
-    fetchAiMealPlan();
   }, []);
 
   const [selectedTags, setSelectedTags] = useState({
@@ -280,6 +259,7 @@ const Nutrition = () => {
   };
 
   const generateNutritionPlan = async () => {
+    setGenerationFailed(false);
     setIsGenerating(true);
     try {
       const token = localStorage.getItem('fitlife_token');
@@ -398,6 +378,7 @@ const Nutrition = () => {
         throw new Error(result.error || 'Plan generation failed');
       }
     } catch (error) {
+      setGenerationFailed(true);
       console.error('Error generating nutrition plan:', error);
     } finally {
       setIsGenerating(false);
@@ -451,6 +432,7 @@ const Nutrition = () => {
       const result = await ApiService.addFoodToIntake({ foodName, nutrients, mealType });
       if (!result.success || !result.data?.dailyIntake) throw new Error('Food log was not confirmed');
       setDailyIntake(result.data.dailyIntake);
+      setIntakeFailed(false);
       setLogFeedback({ section, message: `Logged ${foodName}.` });
     } catch {
       setLogFeedback({ section, message: 'Could not log food. Please try again.' });
@@ -785,6 +767,7 @@ const Nutrition = () => {
     };
   };
 
+  const todaysPlan = dietPlan?.mealPlan?.[`day${currentDay}`];
   const allTags = [
     ...selectedTags.goal,
     ...selectedTags.condition,
@@ -793,7 +776,7 @@ const Nutrition = () => {
 
   if (loading) {
     return (
-      <div className="bg-[#121212] min-h-screen flex items-center justify-center">
+      <div className="bg-[var(--journal-panel)] min-h-screen flex items-center justify-center">
         <Spinner />
       </div>
     );
@@ -801,14 +784,14 @@ const Nutrition = () => {
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen p-4 text-center bg-[#121212]">
-        <div className="p-4 mb-4 text-red-500 bg-red-900/30 rounded-lg">
+      <div className="flex flex-col items-center justify-center min-h-screen p-4 text-center bg-[var(--journal-panel)]">
+        <div role="alert" className="p-4 mb-4 text-red-200 bg-red-900/30 rounded-lg">
           <i className="text-2xl fas fa-exclamation-triangle"></i>
           <p className="mt-2">{error}</p>
         </div>
         <button 
           onClick={() => window.location.reload()}
-          className="px-4 py-2 text-white bg-[#62E0A1] rounded-lg hover:bg-[#4acd8d] transition-colors"
+          className="px-4 py-2 text-white bg-[var(--journal-accent)] rounded-lg hover:bg-[var(--journal-accent)] transition-colors"
         >
           Retry
         </button>
@@ -817,214 +800,39 @@ const Nutrition = () => {
   }
 
   return (
-    <div className="bg-[#121212] text-white font-sans min-h-screen p-4">
-      <div className="flex flex-col md:flex-row gap-4 max-w-full">
-        {/* Sidebar - Full width on mobile, fixed width on desktop */}
-        <div className="md:w-48 flex-shrink-0">
-          <Sidebar 
-            userName={profileData?.fullName || profileData?.firstName || 'User'}
-            profilePhoto={profileData?.profilePicture || profileData?.photo || null} // This will trigger the AI avatar fallback if no photo
-          />
-        </div>
-
-        {/* Main Content */}
-        <main className="flex-1 bg-[#1E1E1E] p-6 rounded-2xl space-y-6 min-w-0 overflow-hidden">
-          <p className="text-xs text-gray-400">Home / Nutrition</p>
-
-          {/* Welcome Section */}
-          <section className="bg-[#62E0A1] text-black p-6 rounded-xl mb-6">
-            <div className="flex items-center space-x-4">
-              <div className="bg-[#121212] text-[#62E0A1] rounded-full w-10 h-10 flex items-center justify-center">
-                <i className="fas fa-leaf"></i>
-              </div>
-              <div className="text-sm">
-                <p className="font-bold">Personalized Nutrition</p>
-                <p className="text-xs">Get a plan tailored to your goals, health, and lifestyle.</p>
-              </div>
-            </div>
-          </section>
-
-          {/* Your's Intake Section */}
-          <section className="bg-[#121212] p-4 rounded-xl mt-6 border border-gray-800 shadow-lg">
-            <div className="flex items-center mb-3">
-              <div className="bg-gradient-to-r from-[#62E0A1] to-[#36CFFF] text-black rounded-full w-6 h-6 flex items-center justify-center mr-2">
-                <i className="fas fa-chart-line text-xs"></i>
-              </div>
-              <h2 className="text-lg font-bold text-[#62E0A1]">Your Intakes</h2>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Calories */}
-              <div className="bg-[#1A1A1A] p-4 rounded-lg border border-gray-700 flex flex-col items-center">
-                <div className="relative w-20 h-20 mb-3">
-                  <svg className="w-20 h-20 transform -rotate-90" viewBox="0 0 36 36">
-                    <path
-                      d="M18 2.0845
-                        a 15.9155 15.9155 0 0 1 0 31.831
-                        a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      stroke="#374151"
-                      strokeWidth="2"
-                    />
-                    <path
-                      d="M18 2.0845
-                        a 15.9155 15.9155 0 0 1 0 31.831
-                        a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      stroke="url(#caloriesGradient)"
-                      strokeWidth="2"
-                      strokeDasharray="100"
-                      strokeDashoffset={Math.max(0, 100 - (dailyIntake.totalNutrients.calories / (aiMealPlan?.targetCalories || dailyIntake.targetNutrients.calories) * 100))}
-                      strokeLinecap="round"
-                    />
-                    <defs>
-                      <linearGradient id="caloriesGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#62E0A1" />
-                        <stop offset="100%" stopColor="#36CFFF" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-lg font-bold text-[#62E0A1]">{Math.round(dailyIntake.totalNutrients.calories / (aiMealPlan?.targetCalories || dailyIntake.targetNutrients.calories) * 100)}%</span>
-                  </div>
-                </div>
-                <span className="text-sm font-semibold text-gray-300 mb-1">Calories</span>
-                <div className="flex items-center space-x-2 text-xs">
-                  <span className="text-[#62E0A1] font-medium">{Math.round(dailyIntake.totalNutrients.calories)}</span>
-                  <span className="text-gray-400">/</span>
-                  <span className="text-gray-300">{aiMealPlan?.targetCalories ? Math.round(aiMealPlan.targetCalories) : dailyIntake.targetNutrients.calories}</span>
-                </div>
-                <span className={`text-xs ${((aiMealPlan?.targetCalories || dailyIntake.targetNutrients.calories) - dailyIntake.totalNutrients.calories) > 0 ? 'text-red-400' : 'text-green-400'}`}>
-                  {((aiMealPlan?.targetCalories || dailyIntake.targetNutrients.calories) - dailyIntake.totalNutrients.calories) > 0 ? `-${Math.round((aiMealPlan?.targetCalories || dailyIntake.targetNutrients.calories) - dailyIntake.totalNutrients.calories)}` : `+${Math.round(Math.abs((aiMealPlan?.targetCalories || dailyIntake.targetNutrients.calories) - dailyIntake.totalNutrients.calories))}`}
-                </span>
-              </div>
-
-              {/* Proteins */}
-              <div className="bg-[#1A1A1A] p-4 rounded-lg border border-gray-700 flex flex-col items-center">
-                <div className="relative w-20 h-20 mb-3">
-                  <svg className="w-20 h-20 transform -rotate-90" viewBox="0 0 36 36">
-                    <path
-                      d="M18 2.0845
-                        a 15.9155 15.9155 0 0 1 0 31.831
-                        a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      stroke="#374151"
-                      strokeWidth="2"
-                    />
-                    <path
-                      d="M18 2.0845
-                        a 15.9155 15.9155 0 0 1 0 31.831
-                        a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      stroke="url(#proteinsGradient)"
-                      strokeWidth="2"
-                      strokeDasharray="100"
-                      strokeDashoffset={Math.max(0, 100 - (dailyIntake.totalNutrients.protein / ((aiMealPlan?.macroSplit?.protein ? Math.round((aiMealPlan.macroSplit.protein / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.protein)) * 100))}
-                      strokeLinecap="round"
-                    />
-                    <defs>
-                      <linearGradient id="proteinsGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#36CFFF" />
-                        <stop offset="100%" stopColor="#62E0A1" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-lg font-bold text-[#36CFFF]">{Math.round(dailyIntake.totalNutrients.protein / ((aiMealPlan?.macroSplit?.protein ? Math.round((aiMealPlan.macroSplit.protein / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.protein)) * 100)}%</span>
-                  </div>
-                </div>
-                <span className="text-sm font-semibold text-gray-300 mb-1">Proteins</span>
-                <div className="flex items-center space-x-2 text-xs">
-                  <span className="text-[#36CFFF] font-medium">{Math.round(dailyIntake.totalNutrients.protein)}g</span>
-                  <span className="text-gray-400">/</span>
-                  <span className="text-gray-300">{aiMealPlan?.macroSplit?.protein ? `${Math.round((aiMealPlan.macroSplit.protein / 100) * aiMealPlan.targetCalories / 4)}g` : `${dailyIntake.targetNutrients.protein}g`}</span>
-                </div>
-                <span className={`text-xs ${(((aiMealPlan?.macroSplit?.protein ? Math.round((aiMealPlan.macroSplit.protein / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.protein)) - dailyIntake.totalNutrients.protein) > 0 ? 'text-red-400' : 'text-green-400'}`}>
-                  {(((aiMealPlan?.macroSplit?.protein ? Math.round((aiMealPlan.macroSplit.protein / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.protein)) - dailyIntake.totalNutrients.protein) > 0 ? `-${Math.round(((aiMealPlan?.macroSplit?.protein ? Math.round((aiMealPlan.macroSplit.protein / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.protein)) - dailyIntake.totalNutrients.protein)}g` : `+${Math.round(Math.abs(((aiMealPlan?.macroSplit?.protein ? Math.round((aiMealPlan.macroSplit.protein / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.protein)) - dailyIntake.totalNutrients.protein))}g`}
-                </span>
-              </div>
-
-              {/* Carbohydrates */}
-              <div className="bg-[#1A1A1A] p-4 rounded-lg border border-gray-700 flex flex-col items-center">
-                <div className="relative w-20 h-20 mb-3">
-                  <svg className="w-20 h-20 transform -rotate-90" viewBox="0 0 36 36">
-                    <path
-                      d="M18 2.0845
-                        a 15.9155 15.9155 0 0 1 0 31.831
-                        a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      stroke="#374151"
-                      strokeWidth="2"
-                    />
-                    <path
-                      d="M18 2.0845
-                        a 15.9155 15.9155 0 0 1 0 31.831
-                        a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      stroke="url(#carbsGradient)"
-                      strokeWidth="2"
-                      strokeDasharray="100"
-                      strokeDashoffset={Math.max(0, 100 - (dailyIntake.totalNutrients.carbohydrates / ((aiMealPlan?.macroSplit?.carbohydrates ? Math.round((aiMealPlan.macroSplit.carbohydrates / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.carbohydrates)) * 100))}
-                      strokeLinecap="round"
-                    />
-                    <defs>
-                      <linearGradient id="carbsGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#F2B33D" />
-                        <stop offset="100%" stopColor="#FF6B35" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-lg font-bold text-[#F2B33D]">{Math.round(dailyIntake.totalNutrients.carbohydrates / ((aiMealPlan?.macroSplit?.carbohydrates ? Math.round((aiMealPlan.macroSplit.carbohydrates / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.carbohydrates)) * 100)}%</span>
-                  </div>
-                </div>
-                <span className="text-sm font-semibold text-gray-300 mb-1">Carbohydrates</span>
-                <div className="flex items-center space-x-2 text-xs">
-                  <span className="text-[#F2B33D] font-medium">{Math.round(dailyIntake.totalNutrients.carbohydrates)}g</span>
-                  <span className="text-gray-400">/</span>
-                  <span className="text-gray-300">{aiMealPlan?.macroSplit?.carbohydrates ? `${Math.round((aiMealPlan.macroSplit.carbohydrates / 100) * aiMealPlan.targetCalories / 4)}g` : `${dailyIntake.targetNutrients.carbohydrates}g`}</span>
-                </div>
-                <span className={`text-xs ${(((aiMealPlan?.macroSplit?.carbohydrates ? Math.round((aiMealPlan.macroSplit.carbohydrates / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.carbohydrates)) - dailyIntake.totalNutrients.carbohydrates) > 0 ? 'text-red-400' : 'text-green-400'}`}>
-                  {(((aiMealPlan?.macroSplit?.carbohydrates ? Math.round((aiMealPlan.macroSplit.carbohydrates / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.carbohydrates)) - dailyIntake.totalNutrients.carbohydrates) > 0 ? `-${Math.round(((aiMealPlan?.macroSplit?.carbohydrates ? Math.round((aiMealPlan.macroSplit.carbohydrates / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.carbohydrates)) - dailyIntake.totalNutrients.carbohydrates)}g` : `+${Math.round(Math.abs(((aiMealPlan?.macroSplit?.carbohydrates ? Math.round((aiMealPlan.macroSplit.carbohydrates / 100) * aiMealPlan.targetCalories / 4) : dailyIntake.targetNutrients.carbohydrates)) - dailyIntake.totalNutrients.carbohydrates))}g`}
-                </span>
-              </div>
-            </div>
-          </section>
-
-          {/* AI-Generated Meal Plan Section */}
-          <section className="bg-[#121212] p-4 rounded-xl mt-6 border border-gray-800 shadow-lg">
-            <div className="flex items-center mb-3">
-              <div className="bg-gradient-to-r from-[#F2B33D] to-[#FF6B35] text-black rounded-full w-6 h-6 flex items-center justify-center mr-2">
-                <i className="fas fa-utensils text-xs"></i>
-              </div>
-              <h2 className="text-lg font-bold text-[#F2B33D]">Your AI Meal Plan</h2>
-            </div>
-            
+    <div className="journal-app">
+      <JournalLayout title="Today’s nutrition" description="Log what you eat and see how it adds up against your daily targets."
+        sections={[["saved-meals", "Saved meals"], ["food-photo", "Log from a photo"], ["meal-planner", "Build a meal plan"]]}>
+        <div className="nutrition-overview">
+          <section id="saved-meals" tabIndex={-1} className="journal-panel" aria-labelledby="saved-meals-title">
+            <div className="journal-section-heading"><h2 id="saved-meals-title">Saved meals</h2></div>
             {loadingMealPlan ? (
-              <div className="bg-[#1A1A1A] p-6 rounded-lg border border-gray-700 text-center">
-                <div className="flex items-center justify-center">
-                  <div className="w-6 h-6 border-2 border-[#F2B33D] border-t-transparent rounded-full animate-spin mr-3"></div>
-                  <span className="text-[#F2B33D]">Loading your AI meal plan...</span>
-                </div>
+              <p className="journal-empty" role="status">Loading your meal plan…</p>
+            ) : planFailed ? (
+              <div className="journal-empty">
+                <p role="alert">Could not load your saved meals.</p>
+                <button type="button" className="journal-secondary" onClick={fetchAiMealPlan}>Retry</button>
               </div>
             ) : aiMealPlan ? (
               <div className="space-y-4">
                 {/* Today's Meals */}
-                <div className="bg-[#1A1A1A] p-4 rounded-lg border border-gray-700">
-                  <h3 className="text-md font-semibold text-[#36CFFF] mb-3">🍽️ What to Eat Today</h3>
+                <div>
+                  <p className="journal-muted mb-3">From your latest meal plan</p>
                   {aiMealPlan.meals?.[0]?.meals?.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+                    <div className="meal-ledger">
                       {aiMealPlan.meals[0].meals.filter(Boolean).map((meal, index) => (
-                        <div key={meal._id ?? index} className="rounded-lg border border-gray-600 bg-[#121212] p-3">
-                          <p className="mb-1 text-sm font-medium capitalize text-[#62E0A1]">{meal.type}</p>
-                          <p className="mb-1 text-sm text-gray-300">{meal.name}</p>
-                          <p className="mb-2 text-xs text-gray-400">{meal.totalNutrients?.calories ?? 'Unknown'} calories</p>
+                        <div key={meal._id ?? index} className="meal-entry">
+                          <div>
+                            <p className="meal-kind">{meal.type}</p>
+                            <strong>{meal.name}</strong>
+                            <p className="journal-muted text-sm">{meal.totalNutrients?.calories ?? 'Unknown'} calories</p>
+                          </div>
                           <button
                             type="button"
                             aria-label={`Log ${meal.name}`}
                             disabled={isLogging || !Number.isFinite(meal.totalNutrients?.calories)}
                             onClick={() => logFood('plan', meal.name, meal.totalNutrients, meal.type)}
-                            className="min-h-11 w-full rounded bg-[#62E0A1] px-2 text-xs font-semibold text-black hover:bg-[#36CFFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#36CFFF] disabled:opacity-60"
+                            className="journal-action"
                           >
                             Log meal
                           </button>
@@ -1037,54 +845,55 @@ const Nutrition = () => {
                   {renderLogStatus('plan')}
                 </div>
 
-                {/* Nutrition Summary */}
-                <div className="bg-[#1A1A1A] p-4 rounded-lg border border-gray-700">
-                  <h3 className="text-md font-semibold text-[#62E0A1] mb-3">📊 Daily Nutrition Summary</h3>
+                <details className="meal-details">
+                  <summary>Plan targets and meal timing</summary>
+                <div className="py-4">
+                  <h3 className="text-md font-semibold text-[var(--journal-accent)] mb-3">Plan targets</h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="text-center">
                       <p className="text-xs text-gray-400">Target Calories</p>
-                      <p className="text-sm font-bold text-[#62E0A1]">{aiMealPlan.targetCalories ? Math.round(aiMealPlan.targetCalories) : 2000}</p>
+                      <p className="text-sm font-bold text-[var(--journal-accent)]">{aiMealPlan.targetCalories ? Math.round(aiMealPlan.targetCalories) : 2000}</p>
                     </div>
                     <div className="text-center">
                       <p className="text-xs text-gray-400">Protein</p>
-                      <p className="text-sm font-bold text-[#36CFFF]">{aiMealPlan.macroSplit?.protein ? `${Math.round((aiMealPlan.macroSplit.protein / 100) * aiMealPlan.targetCalories / 4)}g` : `${Math.round((25 / 100) * (aiMealPlan.targetCalories || 2000) / 4)}g`}</p>
+                      <p className="text-sm font-bold text-[var(--journal-accent)]">{aiMealPlan.macroSplit?.protein ? `${Math.round((aiMealPlan.macroSplit.protein / 100) * aiMealPlan.targetCalories / 4)}g` : `${Math.round((25 / 100) * (aiMealPlan.targetCalories || 2000) / 4)}g`}</p>
                     </div>
                     <div className="text-center">
                       <p className="text-xs text-gray-400">Carbs</p>
-                      <p className="text-sm font-bold text-[#F2B33D]">{aiMealPlan.macroSplit?.carbohydrates ? `${Math.round((aiMealPlan.macroSplit.carbohydrates / 100) * aiMealPlan.targetCalories / 4)}g` : '250g'}</p>
+                      <p className="text-sm font-bold text-[var(--journal-accent)]">{aiMealPlan.macroSplit?.carbohydrates ? `${Math.round((aiMealPlan.macroSplit.carbohydrates / 100) * aiMealPlan.targetCalories / 4)}g` : '250g'}</p>
                     </div>
                     <div className="text-center">
                       <p className="text-xs text-gray-400">Fats</p>
-                      <p className="text-sm font-bold text-[#FF6B35]">{aiMealPlan.macroSplit?.fats ? `${Math.round((aiMealPlan.macroSplit.fats / 100) * aiMealPlan.targetCalories / 9)}g` : '65g'}</p>
+                      <p className="text-sm font-bold text-[var(--journal-accent)]">{aiMealPlan.macroSplit?.fats ? `${Math.round((aiMealPlan.macroSplit.fats / 100) * aiMealPlan.targetCalories / 9)}g` : '65g'}</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Meal Timing Tips */}
-                <div className="bg-[#1A1A1A] p-4 rounded-lg border border-gray-700">
-                  <h3 className="text-md font-semibold text-[#62E0A1] mb-3">⏰ Optimal Meal Timing</h3>
+                <div className="py-4">
+                  <h3 className="text-md font-semibold text-[var(--journal-accent)] mb-3">Suggested meal timing</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <div className="flex items-center space-x-2">
-                        <span className="text-xs text-[#62E0A1] font-medium">7:00 AM</span>
+                        <span className="text-xs text-[var(--journal-accent)] font-medium">7:00 AM</span>
                         <span className="text-xs text-gray-300">Breakfast - Start your day with protein and complex carbs</span>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className="text-xs text-[#36CFFF] font-medium">10:00 AM</span>
+                        <span className="text-xs text-[var(--journal-accent)] font-medium">10:00 AM</span>
                         <span className="text-xs text-gray-300">Morning Snack - Keep energy levels stable</span>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className="text-xs text-[#F2B33D] font-medium">12:30 PM</span>
+                        <span className="text-xs text-[var(--journal-accent)] font-medium">12:30 PM</span>
                         <span className="text-xs text-gray-300">Lunch - Balanced meal with lean protein</span>
                       </div>
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center space-x-2">
-                        <span className="text-xs text-[#FF6B35] font-medium">3:00 PM</span>
+                        <span className="text-xs text-[var(--journal-accent)] font-medium">3:00 PM</span>
                         <span className="text-xs text-gray-300">Afternoon Snack - Prevent energy crash</span>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className="text-xs text-[#F2B33D] font-medium">7:00 PM</span>
+                        <span className="text-xs text-[var(--journal-accent)] font-medium">7:00 PM</span>
                         <span className="text-xs text-gray-300">Dinner - Light meal, avoid heavy carbs</span>
                       </div>
                       <div className="flex items-center space-x-2">
@@ -1096,56 +905,59 @@ const Nutrition = () => {
                 </div>
 
 
+                </details>
               </div>
             ) : (
-              <div className="bg-[#1A1A1A] p-6 rounded-lg border border-gray-700 text-center">
-                <div className="text-4xl mb-3">🍽️</div>
-                <h3 className="text-lg font-semibold text-[#F2B33D] mb-2">No Latest Plan Found</h3>
-                <p className="text-sm text-gray-400 mb-4">
-                  Generate your personalized AI nutrition plan below to see your plan summary and details here.
-                </p>
-                <div className="flex items-center justify-center space-x-2 text-xs text-gray-500">
-                  <i className="fas fa-plus-circle"></i>
-                  <span>Create your first nutrition plan to see the summary</span>
-                </div>
+              <div className="journal-empty">
+                <p>No meal plan yet. Build one to log its meals here.</p>
+                <a className="journal-secondary" href="#meal-planner">Open meal planner</a>
               </div>
             )}
           </section>
-
-          {/* 3D Carousel Section */}
-          <section className="w-full mb-6">
-            <div className="bg-[#121212] rounded-xl p-4">
-              <h2 className="text-xl font-bold text-[#62E0A1] text-center mb-4">
-                Your Nutrition Journey
-              </h2>
-              <NutritionCarousel items={carouselItems} />
-            </div>
+          <section className="journal-panel" aria-labelledby="intake-title">
+            <div className="journal-section-heading"><h2 id="intake-title">Daily intake</h2></div>
+            {dailyIntake ? (
+              <dl className="intake-ledger">
+                {[
+                  ['Calories', 'calories', 'kcal'], ['Protein', 'protein', 'g', 4],
+                  ['Carbohydrates', 'carbohydrates', 'g', 4], ['Fats', 'fats', 'g', 9],
+                ].map(([label, key, unit, energy]) => {
+                  const amount = dailyIntake.totalNutrients?.[key];
+                  const share = aiMealPlan?.macroSplit?.[key];
+                  const target = aiMealPlan?.targetCalories && (key === 'calories' || share != null)
+                    ? key === 'calories' ? aiMealPlan.targetCalories : aiMealPlan.targetCalories * share / 100 / energy
+                    : dailyIntake.targetNutrients?.[key];
+                  return (
+                    <div key={key} className="intake-line">
+                      <dt>{label}</dt>
+                      <dd><strong>{Number.isFinite(amount) ? Math.round(amount) : '—'}</strong>{Number.isFinite(target) && <> / {Math.round(target)}</>} {unit}</dd>
+                      {target > 0 && Number.isFinite(amount) && <progress aria-label={`${label} toward daily target`} max={target} value={Math.max(0, Math.min(amount, target))} />}
+                    </div>
+                  );
+                })}
+              </dl>
+            ) : intakeFailed ? <p role="alert" className="journal-muted">Daily intake is unavailable. Reload to try again.</p>
+              : <p role="status" className="journal-muted">Loading daily intake…</p>}
           </section>
+        </div>
 
           {/* Food Photo Analysis Section */}
-          <section className="bg-[#121212] p-6 rounded-xl mt-8 flex flex-col items-center">
-            <h2 className="text-xl font-bold mb-6 text-[#62E0A1] flex items-center justify-center">
-              <i className="mr-2 fas fa-camera"></i>Analyze Your Meal
-            </h2>
-            <div className="w-full">
-              <div className="flex flex-col gap-10 p-8 bg-gray-800 border border-gray-700 shadow-lg md:flex-row md:items-start md:justify-center rounded-xl">
-                {/* Photo Upload & Preview */}
-                <div className="flex flex-col items-center justify-start w-full md:w-auto md:min-w-[280px]">
-                  <div className="relative flex items-center justify-center w-48 h-48 mb-4">
-                    <img 
-                      src={uploadedImage || "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=300&fit=crop"} 
-                      alt="Food to analyze" 
-                      className="object-cover w-48 h-48 border border-gray-700 rounded-lg" 
-                    />
-                  </div>
-                  <label className="bg-[#62E0A1] text-black px-4 py-2 rounded-full font-medium cursor-pointer hover:bg-green-300 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 transition-colors flex items-center gap-2 mb-3 w-full justify-center">
-                    <i className="fas fa-upload"></i> Choose Food Photo
+          <section id="food-photo" tabIndex={-1} className="journal-panel" aria-labelledby="food-photo-title">
+            <div className="journal-section-heading">
+              <div><h2 id="food-photo-title">Log from a photo</h2><p className="journal-muted">Review the estimate before adding it to your intake.</p></div>
+            </div>
+            <div className="photo-layout">
+              <div className="photo-controls">
+                  {uploadedImage ? <img src={uploadedImage} alt="Your food photo" className="photo-preview" /> :
+                    <div className="photo-placeholder"><FiCamera aria-hidden="true" /> No photo selected</div>}
+                  <label className="journal-secondary photo-picker">
+                    Choose Food Photo
                     <input type="file" accept="image/*" onChange={handleImageUpload} disabled={isAnalyzing || isLogging} className="sr-only" />
                   </label>
                   <button 
                     onClick={analyzeFood}
                     disabled={isAnalyzing || isLogging || !uploadedImage}
-                    className="bg-[#62E0A1] text-black px-6 py-3 rounded-full font-semibold hover:scale-105 transition shadow-lg hover:shadow-xl w-full disabled:opacity-50 disabled:cursor-not-allowed relative"
+                    className="journal-action"
                   >
                     {isAnalyzing ? (
                       <div className="flex items-center justify-center gap-2">
@@ -1160,8 +972,8 @@ const Nutrition = () => {
                   </button>
                 </div>
                 {/* Nutrition Facts */}
-                <div className="flex flex-col items-center justify-center flex-1 w-full mt-8 md:items-start md:mt-0 md:ml-6">
-                  <h3 className="text-lg font-semibold mb-4 text-[#36CFFF] text-center md:text-left">Estimated Nutrition Facts</h3>
+                <div className="photo-results">
+                  <h3 className="text-lg font-semibold mb-3">Estimated Nutrition Facts</h3>
                   
                   {/* Error Message Display */}
                   {analysisError && (
@@ -1173,68 +985,59 @@ const Nutrition = () => {
                     </div>
                   )}
                   
-                  <div className="grid w-full grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8">
-                    <div className="bg-[#121212] rounded-lg p-8 flex flex-col items-center justify-center min-h-[120px]">
+                  {foodAnalysis ? <div className="photo-facts">
+                    <div className="photo-fact">
                       <p className="mb-2 text-xs text-center text-gray-400">Protein</p>
                       <p className="text-2xl font-bold text-center">{foodAnalysis ? `${foodAnalysis.nutrients.protein} g` : 'N/A'}</p>
                     </div>
-                    <div className="bg-[#121212] rounded-lg p-8 flex flex-col items-center justify-center min-h-[120px]">
+                    <div className="photo-fact">
                       <p className="mb-2 text-xs text-center text-gray-400">Calories</p>
                       <p className="text-2xl font-bold text-center">{foodAnalysis ? `${foodAnalysis.nutrients.calories} kcal` : 'N/A'}</p>
                     </div>
-                    <div className="bg-[#121212] rounded-lg p-8 flex flex-col items-center justify-center min-h-[120px]">
+                    <div className="photo-fact">
                       <p className="mb-2 text-xs text-center text-gray-400">Sugar</p>
                       <p className="text-2xl font-bold text-center">{foodAnalysis ? `${foodAnalysis.nutrients.sugar} g` : 'N/A'}</p>
                     </div>
-                    <div className="bg-[#121212] rounded-lg p-8 flex flex-col items-center justify-center min-h-[120px]">
+                    <div className="photo-fact">
                       <p className="mb-2 text-xs text-center text-gray-400">Carbohydrates</p>
                       <p className="text-2xl font-bold text-center">{foodAnalysis ? `${foodAnalysis.nutrients.carbohydrates} g` : 'N/A'}</p>
                     </div>
-                  </div>
-                  
+                  </div> : <p className="journal-muted">Analyze a photo to see calories and nutrients here.</p>}
+
                   {Number.isFinite(foodAnalysis?.nutrients?.calories) && (
                     <button
                       type="button"
                       disabled={isLogging || isAnalyzing}
                       onClick={() => logFood('photo', foodAnalysis.foodName, foodAnalysis.nutrients, 'snack')}
-                      className="mt-6 rounded-lg bg-[#62E0A1] px-8 py-3 font-semibold text-black hover:bg-[#36CFFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#36CFFF] disabled:opacity-60"
+                      className="journal-action mt-4"
                     >
                       Add to Daily Intake
                     </button>
                   )}
                   {renderLogStatus('photo')}
                 </div>
-              </div>
             </div>
           </section>
 
 
 
-          {/* Generate Plan Section */}
-          <section className="w-full mb-8">
-            <div className="bg-[#121212] rounded-2xl shadow-2xl p-0 sm:p-1 relative">
-              <button 
-                onClick={handleShowHistory}
-                className="absolute top-4 right-4 text-gray-400 hover:text-[#F2B33D] text-2xl p-2 rounded-full focus:outline-none focus:ring-2 focus:ring-[#F2B33D] focus:ring-opacity-50 transition" 
-                title="Show Plan History"
-              >
-                <i className="fas fa-history"></i>
-              </button>
-              <div className="bg-[#121212] rounded-2xl p-6 sm:p-10">
-                <h2 className="text-2xl sm:text-3xl font-bold text-white mb-6 text-center bg-gradient-to-r from-[#62E0A1] via-[#36CFFF] to-[#F2B33D] bg-clip-text text-transparent">
-                  Generate Your Personalized Nutrition Plan
-                </h2>
+          <section id="meal-planner" tabIndex={-1} className="journal-panel" aria-labelledby="meal-planner-title">
+            <div className="journal-section-heading">
+              <div><h2 id="meal-planner-title">Build a meal plan</h2><p className="journal-muted">Choose your goals, preferences, and number of days.</p></div>
+              <button type="button" className="journal-secondary" onClick={handleShowHistory}>Plan history</button>
+            </div>
                 <div className="space-y-8">
                   {/* Category: Goal */}
                   <div>
-                    <label className="block text-base font-semibold text-[#62E0A1] mb-3">Goal-Based Nutrition</label>
+                    <label className="block text-base font-semibold text-[var(--journal-accent)] mb-3">Goal-Based Nutrition</label>
                     <div className="flex flex-row flex-wrap w-full gap-2">
                       {goalOptions.map((goal) => (
                         <button
                           key={goal}
                           type="button"
                           onClick={() => toggleTag('goal', goal)}
-                          className={`px-4 py-2 rounded-md border border-gray-600 hover:border-[#62E0A1] transition-colors ${selectedTags.goal.includes(goal) ? 'bg-[#62E0A1] text-black' : 'bg-[#1E1E1E] text-white'}`}
+                          aria-pressed={selectedTags.goal.includes(goal)}
+                          className={`px-4 py-2 rounded-md border border-gray-600 hover:border-[var(--journal-accent)] transition-colors ${selectedTags.goal.includes(goal) ? 'bg-[var(--journal-accent)] text-black' : 'bg-[var(--journal-panel)] text-white'}`}
                         >
                           {goal}
                         </button>
@@ -1244,14 +1047,15 @@ const Nutrition = () => {
                   <hr className="my-2 border-gray-700" />
                   {/* Category: Condition */}
                   <div>
-                    <label className="block text-base font-semibold text-[#36CFFF] mb-3">Health Conditions</label>
+                    <label className="block text-base font-semibold text-[var(--journal-accent)] mb-3">Health Conditions</label>
                     <div className="flex flex-row flex-wrap w-full gap-2">
                       {conditionOptions.map((condition) => (
                         <button
                           key={condition}
                           type="button"
                           onClick={() => toggleTag('condition', condition)}
-                          className={`px-4 py-2 rounded-md border border-gray-600 hover:border-[#62E0A1] transition-colors ${selectedTags.condition.includes(condition) ? 'bg-[#62E0A1] text-black' : 'bg-[#1E1E1E] text-white'}`}
+                          aria-pressed={selectedTags.condition.includes(condition)}
+                          className={`px-4 py-2 rounded-md border border-gray-600 hover:border-[var(--journal-accent)] transition-colors ${selectedTags.condition.includes(condition) ? 'bg-[var(--journal-accent)] text-black' : 'bg-[var(--journal-panel)] text-white'}`}
                         >
                           {condition}
                         </button>
@@ -1261,14 +1065,15 @@ const Nutrition = () => {
                   <hr className="my-2 border-gray-700" />
                   {/* Category: Lifestyle */}
                   <div>
-                    <label className="block text-base font-semibold text-[#F2B33D] mb-3">Lifestyle Preferences</label>
+                    <label className="block text-base font-semibold text-[var(--journal-accent)] mb-3">Lifestyle Preferences</label>
                     <div className="flex flex-row flex-wrap w-full gap-2">
                       {lifestyleOptions.map((lifestyle) => (
                         <button
                           key={lifestyle}
                           type="button"
                           onClick={() => toggleTag('lifestyle', lifestyle)}
-                          className={`px-4 py-2 rounded-md border border-gray-600 hover:border-[#62E0A1] transition-colors ${selectedTags.lifestyle.includes(lifestyle) ? 'bg-[#62E0A1] text-black' : 'bg-[#1E1E1E] text-white'}`}
+                          aria-pressed={selectedTags.lifestyle.includes(lifestyle)}
+                          className={`px-4 py-2 rounded-md border border-gray-600 hover:border-[var(--journal-accent)] transition-colors ${selectedTags.lifestyle.includes(lifestyle) ? 'bg-[var(--journal-accent)] text-black' : 'bg-[var(--journal-panel)] text-white'}`}
                         >
                           {lifestyle}
                         </button>
@@ -1284,7 +1089,8 @@ const Nutrition = () => {
                           key={days}
                           type="button"
                           onClick={() => setSelectedDays(days)}
-                          className={`px-4 py-2 rounded-md border ${selectedDays === days ? 'bg-[#62E0A1] text-black border-[#62E0A1]' : 'bg-[#1E1E1E] text-white border-gray-600 hover:border-[#62E0A1]'} transition-colors`}
+                          aria-pressed={selectedDays === days}
+                          className={`px-4 py-2 rounded-md border ${selectedDays === days ? 'bg-[var(--journal-accent)] text-black border-[var(--journal-accent)]' : 'bg-[var(--journal-panel)] text-white border-gray-600 hover:border-[var(--journal-accent)]'} transition-colors`}
                         >
                           {days} Day{days > 1 ? 's' : ''}
                         </button>
@@ -1293,11 +1099,11 @@ const Nutrition = () => {
                   </div>
                 </div>
                 {/* Combined Tags and Input Box with Action Box */}
-                <div className="flex flex-row gap-4 mt-6">
-                  <div className="flex-1 flex flex-col gap-2 p-4 bg-[#121212] rounded-lg border border-gray-700 min-h-[56px]">
-                    <div className="flex items-center gap-2 px-2 py-1 rounded bg-transparent border-none min-h-[40px] h-[40px] overflow-x-auto overflow-y-hidden flex-wrap-nowrap">
+                <div className="planner-actions">
+                  <div className="planner-notes">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {allTags.map((tag, index) => (
-                        <div key={index} className="bg-[#62E0A1] text-black rounded px-2 py-1 text-sm font-medium flex items-center gap-1 mr-1">
+                        <div key={index} className="bg-[var(--journal-accent)] text-black rounded px-2 py-1 text-sm font-medium flex items-center gap-1 mr-1">
                           {tag}
                           <button 
                             onClick={(e) => {
@@ -1313,11 +1119,12 @@ const Nutrition = () => {
                       ))}
                       <input 
                         type="text" 
+                        aria-label="Preferences or notes"
                         value={customInput}
                         onChange={(e) => setCustomInput(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && addCustomTag()}
                         placeholder="Type your preferences or notes..." 
-                        className="flex-1 bg-transparent text-white placeholder-gray-400 outline-none border-none min-w-[80px] h-[36px]" 
+                        className="flex-1 min-w-[9rem] rounded-md px-2 py-2 border"
                       />
                       <button 
                         type="button" 
@@ -1330,11 +1137,11 @@ const Nutrition = () => {
                     </div>
                     <div className="mt-1 text-xs text-gray-400">Selected tags appear inside the box. You can also write your own preferences, restrictions, or notes here.</div>
                   </div>
-                  <div className="flex flex-col gap-2 justify-between p-4 bg-[#121212] rounded-lg border border-gray-700 min-w-[140px] max-w-[180px] items-center self-stretch">
+                  <div className="journal-tools">
                     <button 
                       type="button" 
                       onClick={clearAllTags}
-                      className="bg-[#F2B33D] text-black rounded-md px-4 py-2 hover:bg-yellow-400 font-semibold w-full transition-colors" 
+                      className="journal-secondary"
                       title="Clear"
                     >
                       Clear
@@ -1343,421 +1150,78 @@ const Nutrition = () => {
                       type="button" 
                       onClick={generateNutritionPlan}
                       disabled={isGenerating}
-                      className="relative overflow-hidden group bg-gradient-to-br from-[#1a2a3a] to-[#0f1724] text-[#e2e8f0] px-6 py-2.5 rounded-md font-semibold flex items-center justify-center gap-2 w-full disabled:opacity-60 disabled:cursor-not-allowed
-                        border border-[#2d3748] hover:border-[#62E0A1] transition-all duration-300 ease-out
-                        hover:shadow-[0_0_15px_rgba(66,153,225,0.2)]"
-                      title="Generate Nutrition Plan"
+                      className="journal-action"
                     >
-                      <span className="relative z-10 flex items-center gap-2">
-                        {isGenerating ? (
-                          <>
-                            <div className="w-4 h-4 border-2 border-[#62E0A1] border-t-transparent rounded-full animate-spin"></div>
-                            <span className="hidden md:inline text-[#a0aec0]">Generating...</span>
-                          </>
-                        ) : (
-                          <>
-                            <i className="fas fa-magic text-[#62E0A1]"></i>
-                            <span className="hidden md:inline text-[#e2e8f0]">Generate Plan</span>
-                          </>
-                        )}
-                      </span>
-                      <span className="absolute inset-0 bg-gradient-to-r from-[#4299e1] to-[#38b2ac] opacity-0 group-hover:opacity-10 transition-opacity duration-300"></span>
+                      {isGenerating ? 'Generating…' : 'Generate Plan'}
                     </button>
                   </div>
                 </div>
-              </div>
-            </div>
+            {generationFailed && <p role="alert" className="auth-error">Could not generate a plan. Please try again.</p>}
           </section>
-        </main>
-      </div>
+          <details className="journal-panel journal-extras">
+            <summary>Nutrition resources</summary>
+            <NutritionCarousel items={carouselItems} />
+          </details>
+      </JournalLayout>
 
-      {/* Results Modal */}
-      {showResultsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 backdrop-blur-sm">
-          <div className="relative w-full max-w-4xl mx-auto bg-gray-900 rounded-2xl shadow-2xl p-4 md:p-6 border border-gray-700 max-h-[80vh] overflow-y-auto">
-            <button 
-              onClick={() => setShowResultsModal(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-[#F2B33D] text-2xl font-bold focus:outline-none"
-              title="Close"
-            >
-              ×
-            </button>
-            <h2 className="mb-8 text-3xl font-bold text-center text-transparent text-white bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text">
-              Your Personalized {selectedDays}-Day Nutrition Plan
-            </h2>
-            
-            {/* Plan Summary */}
-            {dietPlan && dietPlan.summary && (
-              <div className="bg-[#121212] p-6 rounded-xl mb-6">
-                <h3 className="text-xl font-bold text-[#62E0A1] mb-4">Plan Summary</h3>
-                <div className="grid gap-4 text-center md:grid-cols-3">
-                  <div>
-                    <p className="text-sm text-gray-400">Daily Calories</p>
-                    <p className="text-xl font-bold text-white">{dietPlan.summary.dailyCalories}</p>
-                  </div>
-                  <div>
-                                          <p className="text-sm text-gray-400">Protein</p>
-                    <p className="text-xl font-bold text-[#36CFFF]">{dietPlan.summary.macroBreakdown?.protein}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-400">Duration</p>
-                    <p className="text-xl font-bold text-[#F2B33D]">{selectedDays} Days</p>
-                  </div>
-                </div>
-              </div>
-            )}
-            
-            <div className="space-y-8">
-              {/* Meal Plan with Day Navigation */}
-              <div className="space-y-6">
-                <div className="flex items-center justify-center gap-4 mb-2">
-                  <button 
-                    onClick={() => changeMealDay(-1)}
-                    disabled={currentDay === 1}
-                    className="bg-gray-800 hover:bg-[#62E0A1] hover:text-black text-gray-300 rounded-full w-10 h-10 flex items-center justify-center text-2xl transition disabled:opacity-40"
-                    title="Previous Day"
-                  >
-                    <i className="fas fa-chevron-left"></i>
-                  </button>
-                  <div className="flex-1 text-center">
-                    <h3 className="text-2xl font-bold text-[#62E0A1] mb-1">Day {currentDay} Meal Plan</h3>
-                    <p className="mb-2 text-gray-400">
-                      {dietPlan ? 'AI-Generated based on your preferences' : 'Balanced, high-protein, and energy-sustaining meals'}
-                    </p>
-                  </div>
-                  <button 
-                    onClick={() => changeMealDay(1)}
-                    disabled={currentDay === (dietPlan?.summary?.totalDays || selectedDays)}
-                    className="bg-gray-800 hover:bg-[#62E0A1] hover:text-black text-gray-300 rounded-full w-10 h-10 flex items-center justify-center text-2xl transition disabled:opacity-40"
-                    title="Next Day"
-                  >
-                    <i className="fas fa-chevron-right"></i>
-                  </button>
-                </div>
-                <div className="grid gap-4 md:grid-cols-3">
-                  {/* Debug info */}
-                  {(() => {
-                    console.log('🔍 Rendering meals for day:', currentDay);
-                    console.log('🔍 Diet plan:', dietPlan);
-                    console.log('🔍 Meal plan for current day:', dietPlan?.mealPlan?.[`day${currentDay}`]);
-                    return null;
-                  })()}
-                  {/* Breakfast */}
-                  <div className="bg-[#121212] p-4 rounded-xl">
-                    <h4 className="font-bold text-[#62E0A1] mb-2">Breakfast</h4>
-                    {dietPlan && dietPlan.mealPlan && dietPlan.mealPlan[`day${currentDay}`] ? (
-                      <>
-                        <p className="text-sm text-gray-300 font-medium">{dietPlan.mealPlan[`day${currentDay}`].breakfast?.name || 'Oatmeal with berries and nuts'}</p>
-                        <p className="mt-1 text-xs text-gray-400">{dietPlan.mealPlan[`day${currentDay}`].breakfast?.calories || 320} calories</p>
-                        {dietPlan.mealPlan[`day${currentDay}`].breakfast?.ingredients && (
-                          <p className="mt-1 text-xs text-gray-500">
-                            {dietPlan.mealPlan[`day${currentDay}`].breakfast.ingredients.slice(0, 3).join(', ')}
-                          </p>
-                        )}
-                        {dietPlan.mealPlan[`day${currentDay}`].breakfast?.instructions && (
-                          <p className="mt-2 text-xs text-gray-400 italic">
-                            {dietPlan.mealPlan[`day${currentDay}`].breakfast.instructions}
-                          </p>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <p className="text-sm text-gray-300">Oatmeal with berries and nuts</p>
-                        <p className="mt-1 text-xs text-gray-400">320 calories</p>
-                      </>
-                    )}
-                  </div>
-                  
-                  {/* Lunch */}
-                  <div className="bg-[#121212] p-4 rounded-xl">
-                    <h4 className="font-bold text-[#36CFFF] mb-2">Lunch</h4>
-                    {dietPlan && dietPlan.mealPlan && dietPlan.mealPlan[`day${currentDay}`] ? (
-                      <>
-                        <p className="text-sm text-gray-300 font-medium">{dietPlan.mealPlan[`day${currentDay}`].lunch?.name || 'Grilled chicken salad'}</p>
-                        <p className="mt-1 text-xs text-gray-400">{dietPlan.mealPlan[`day${currentDay}`].lunch?.calories || 450} calories</p>
-                        {dietPlan.mealPlan[`day${currentDay}`].lunch?.ingredients && (
-                          <p className="mt-1 text-xs text-gray-500">
-                            {dietPlan.mealPlan[`day${currentDay}`].lunch.ingredients.slice(0, 3).join(', ')}
-                          </p>
-                        )}
-                        {dietPlan.mealPlan[`day${currentDay}`].lunch?.instructions && (
-                          <p className="mt-2 text-xs text-gray-400 italic">
-                            {dietPlan.mealPlan[`day${currentDay}`].lunch.instructions}
-                          </p>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <p className="text-sm text-gray-300">Grilled chicken salad</p>
-                        <p className="mt-1 text-xs text-gray-400">450 calories</p>
-                      </>
-                    )}
-                  </div>
-                  
-                  {/* Dinner */}
-                  <div className="bg-[#121212] p-4 rounded-xl">
-                    <h4 className="font-bold text-[#F2B33D] mb-2">Dinner</h4>
-                    {dietPlan && dietPlan.mealPlan && dietPlan.mealPlan[`day${currentDay}`] ? (
-                      <>
-                        <p className="text-sm text-gray-300 font-medium">{dietPlan.mealPlan[`day${currentDay}`].dinner?.name || 'Salmon with quinoa'}</p>
-                        <p className="mt-1 text-xs text-gray-400">{dietPlan.mealPlan[`day${currentDay}`].dinner?.calories || 380} calories</p>
-                        {dietPlan.mealPlan[`day${currentDay}`].dinner?.ingredients && (
-                          <p className="mt-1 text-xs text-gray-500">
-                            {dietPlan.mealPlan[`day${currentDay}`].dinner.ingredients.slice(0, 3).join(', ')}
-                          </p>
-                        )}
-                        {dietPlan.mealPlan[`day${currentDay}`].dinner?.instructions && (
-                          <p className="mt-2 text-xs text-gray-400 italic">
-                            {dietPlan.mealPlan[`day${currentDay}`].dinner.instructions}
-                          </p>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <p className="text-sm text-gray-300">Salmon with quinoa</p>
-                        <p className="mt-1 text-xs text-gray-400">380 calories</p>
-                      </>
-                    )}
-                  </div>
-                </div>
-                
-                {/* Additional meals for generated plans */}
-                {dietPlan && dietPlan.mealPlan && dietPlan.mealPlan[`day${currentDay}`] && (
-                  <div className="grid gap-4 mt-4 md:grid-cols-2">
-                    {/* Snack 1 */}
-                    {dietPlan.mealPlan[`day${currentDay}`].snack1 && (
-                      <div className="bg-[#121212] p-4 rounded-xl">
-                        <h4 className="font-bold text-[#62E0A1] mb-2">Morning Snack</h4>
-                        <p className="text-sm text-gray-300 font-medium">{dietPlan.mealPlan[`day${currentDay}`].snack1.name}</p>
-                        <p className="mt-1 text-xs text-gray-400">{dietPlan.mealPlan[`day${currentDay}`].snack1.calories} calories</p>
-                        {dietPlan.mealPlan[`day${currentDay}`].snack1.ingredients && (
-                          <p className="mt-1 text-xs text-gray-500">
-                            {dietPlan.mealPlan[`day${currentDay}`].snack1.ingredients.slice(0, 3).join(', ')}
-                          </p>
-                        )}
-                        {dietPlan.mealPlan[`day${currentDay}`].snack1.instructions && (
-                          <p className="mt-2 text-xs text-gray-400 italic">
-                            {dietPlan.mealPlan[`day${currentDay}`].snack1.instructions}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    
-                    {/* Snack 2 */}
-                    {dietPlan.mealPlan[`day${currentDay}`].snack2 && (
-                      <div className="bg-[#121212] p-4 rounded-xl">
-                        <h4 className="font-bold text-[#36CFFF] mb-2">Evening Snack</h4>
-                        <p className="text-sm text-gray-300 font-medium">{dietPlan.mealPlan[`day${currentDay}`].snack2.name}</p>
-                        <p className="mt-1 text-xs text-gray-400">{dietPlan.mealPlan[`day${currentDay}`].snack2.calories} calories</p>
-                        {dietPlan.mealPlan[`day${currentDay}`].snack2.ingredients && (
-                          <p className="mt-1 text-xs text-gray-500">
-                            {dietPlan.mealPlan[`day${currentDay}`].snack2.ingredients.slice(0, 3).join(', ')}
-                          </p>
-                        )}
-                        {dietPlan.mealPlan[`day${currentDay}`].snack2.instructions && (
-                          <p className="mt-2 text-xs text-gray-400 italic">
-                            {dietPlan.mealPlan[`day${currentDay}`].snack2.instructions}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-                
-                {/* Raw response fallback */}
-                {dietPlan && dietPlan.rawResponse && !dietPlan.mealPlan && (
-                  <div className="bg-[#121212] p-6 rounded-xl">
-                    <h4 className="font-bold text-[#62E0A1] mb-4">Your Personalized Nutrition Plan</h4>
-                    <div className="overflow-y-auto text-sm text-gray-300 whitespace-pre-wrap max-h-96">
-                      {dietPlan.rawResponse}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Shopping List */}
-              {dietPlan && dietPlan.shoppingList && Object.keys(dietPlan.shoppingList).length > 0 && (
-                <div className="bg-[#121212] p-6 rounded-xl mt-6">
-                  <h4 className="font-bold text-[#F2B33D] mb-4">Shopping List</h4>
-                  <div className="grid gap-4 md:grid-cols-3">
-                    {Object.entries(dietPlan.shoppingList).map(([category, items]) => (
-                      items && items.length > 0 && (
-                        <div key={category} className="space-y-2">
-                          <h5 className="font-semibold text-[#36CFFF] capitalize">{category}</h5>
-                          <ul className="space-y-1 text-sm text-gray-300">
-                            {items.slice(0, 8).map((item, index) => (
-                              <li key={index} className="flex items-center gap-2">
-                                <span className="w-2 h-2 bg-[#62E0A1] rounded-full"></span>
-                                {item}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+      {showResultsModal && dietPlan && (
+        <JournalDialog wide title={`Your ${dietPlan.summary.totalDays}-day meal plan`} onClose={() => setShowResultsModal(false)}>
+          <dl className="plan-metrics">
+            <div><dt>Daily calories</dt><dd>{dietPlan.summary.dailyCalories} kcal</dd></div>
+            <div><dt>Protein target</dt><dd>{dietPlan.summary.macroBreakdown.protein} g</dd></div>
+          </dl>
+          <div className="plan-day-nav">
+            <button type="button" className="journal-secondary" onClick={() => changeMealDay(-1)} disabled={currentDay === 1}>Previous Day</button>
+            <h3 aria-live="polite">Day {currentDay} of {dietPlan.summary.totalDays}</h3>
+            <button type="button" className="journal-secondary" onClick={() => changeMealDay(1)} disabled={currentDay === dietPlan.summary.totalDays}>Next Day</button>
           </div>
-        </div>
+          {todaysPlan ? (
+            <ul className="plan-meals">
+              {[
+                ['breakfast', 'Breakfast'], ['snack1', 'Morning snack'], ['lunch', 'Lunch'],
+                ['snack2', 'Evening snack'], ['dinner', 'Dinner'],
+              ].map(([key, label]) => {
+                const meal = todaysPlan[key];
+                if (!meal?.name) return null;
+                return <li key={key}>
+                  <p className="meal-kind">{label}</p>
+                  <h4>{meal.name}</h4>
+                  {meal.calories != null && <p className="journal-muted">{meal.calories} calories</p>}
+                  {meal.ingredients?.length > 0 && <p className="journal-muted">{meal.ingredients.join(', ')}</p>}
+                  {meal.instructions && <p>{meal.instructions}</p>}
+                </li>;
+              })}
+            </ul>
+          ) : <p className="journal-empty">This plan has no saved meals for day {currentDay}.</p>}
+          <details className="meal-details">
+            <summary>Shopping staples</summary>
+            <dl className="plan-meals">
+              {Object.entries(dietPlan.shoppingList).map(([category, items]) => (
+                <div key={category}><dt className="meal-kind">{category}</dt><dd>{items.join(', ')}</dd></div>
+              ))}
+            </dl>
+          </details>
+        </JournalDialog>
       )}
-      {/* Simple Real Plan History Modal */}
       {showHistoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 backdrop-blur-sm p-4">
-          <div className="relative w-full max-w-4xl mx-auto bg-gray-900 rounded-2xl shadow-2xl border border-gray-700 max-h-[80vh] overflow-hidden">
-            {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-700 bg-gradient-to-r from-[#121212] to-[#1A1A1A]">
-              <div className="flex items-center space-x-3">
-                <div className="bg-gradient-to-r from-[#62E0A1] to-[#36CFFF] text-black rounded-full w-8 h-8 flex items-center justify-center">
-                  <i className="fas fa-history"></i>
-                </div>
-                <div>
-                  <h2 className="text-xl font-bold text-white">Generated Plans</h2>
-                  <p className="text-xs text-gray-400">Your nutrition plan history</p>
-                </div>
-              </div>
-            <button 
-              onClick={() => setShowHistoryModal(false)}
-                className="text-gray-400 hover:text-[#F2B33D] text-xl font-bold focus:outline-none p-2 rounded-full hover:bg-gray-800 transition"
-              title="Close"
-            >
-              ×
-            </button>
-            </div>
-            
-            {/* Content */}
-            <div className="p-4 overflow-y-auto max-h-[calc(80vh-100px)]">
-            {loadingHistory ? (
-              <div className="flex items-center justify-center py-12">
-                  <div className="w-6 h-6 border-2 border-[#F2B33D] border-t-transparent rounded-full animate-spin mr-3"></div>
-                  <span className="text-[#F2B33D] font-medium">Loading plans...</span>
-              </div>
-            ) : planHistory.length > 0 ? (
-                <div className="space-y-4">
-                  {/* Debug info */}
-                  {(() => {
-                    console.log('🔍 Plan history data:', planHistory);
-                    return null;
-                  })()}
-                  {/* Plans List */}
-                {planHistory.map((plan, index) => (
-                    <div key={plan._id || index} className="bg-[#121212] rounded-lg border border-gray-700 p-4 hover:border-[#62E0A1] transition-all duration-300">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center space-x-3">
-                          <div className="bg-gradient-to-r from-[#62E0A1] to-[#36CFFF] text-black rounded-full w-8 h-8 flex items-center justify-center text-sm font-bold">
-                            {planHistory.length - index}
-                          </div>
-                          <div>
-                            <h3 className="text-sm font-bold text-white">
-                              {plan.title || `Nutrition Plan ${planHistory.length - index}`}
-                      </h3>
-                            <p className="text-xs text-gray-400">
-                              {new Date(plan.createdAt).toLocaleDateString('en-US', {
-                                year: 'numeric',
-                                month: 'short',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit'
-                              })}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            plan.goal === 'weight_loss' ? 'bg-red-900/30 text-red-300' :
-                            plan.goal === 'muscle_gain' ? 'bg-blue-900/30 text-blue-300' :
-                            plan.goal === 'maintenance' ? 'bg-green-900/30 text-green-300' :
-                            'bg-gray-700 text-gray-300'
-                          }`}>
-                            {plan.goal || 'Custom'}
-                      </span>
-                        </div>
-                    </div>
-                    
-                      <div className="grid grid-cols-3 gap-4 mb-3">
-                      <div className="text-center">
-                          <p className="text-xs text-gray-400">Type</p>
-                          <p className="text-sm font-bold text-[#62E0A1]">
-                            {plan.goal === 'weight_loss' ? 'Weight Loss' :
-                             plan.goal === 'muscle_gain' ? 'Muscle Gain' :
-                             plan.goal === 'maintenance' ? 'Maintenance' : 'Custom'}
-                        </p>
-                      </div>
-                      <div className="text-center">
-                          <p className="text-xs text-gray-400">Calories</p>
-                          <p className="text-sm font-bold text-[#36CFFF]">
-                            {plan.targetCalories || 'N/A'}
-                        </p>
-                      </div>
-                      <div className="text-center">
-                          <p className="text-xs text-gray-400">Protein</p>
-                          <p className="text-sm font-bold text-[#F2B33D]">
-                            {plan.macroSplit?.protein ? `${Math.round((plan.macroSplit.protein / 100) * plan.targetCalories / 4)}g` : 'N/A'}
-                        </p>
-                      </div>
-                    </div>
-                    
-
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                  <div className="bg-gradient-to-r from-[#62E0A1] to-[#36CFFF] text-black rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                    <i className="fas fa-history text-2xl"></i>
-                  </div>
-                  <h3 className="text-lg font-bold text-[#F2B33D] mb-2">No Plans Found</h3>
-                  <p className="text-gray-400 text-sm mb-4">
-                    Generate nutrition plans to see them here.
+        <JournalDialog title="Plan history" onClose={() => setShowHistoryModal(false)}>
+          {loadingHistory ? <p role="status" className="journal-muted">Loading plans…</p>
+            : historyFailed ? <div className="journal-empty"><p role="alert">Could not load plan history.</p>
+              <button type="button" className="journal-secondary" onClick={fetchPlanHistory}>Retry</button></div>
+            : planHistory.length ? (
+              <ul className="plan-meals">
+                {planHistory.map((plan, index) => <li key={plan._id || index}>
+                  <h3>{plan.title || `Nutrition plan ${planHistory.length - index}`}</h3>
+                  {plan.createdAt && <p className="journal-muted">{new Date(plan.createdAt).toLocaleDateString()}</p>}
+                  <p className="journal-muted">{plan.goal?.replace(/[-_]/g, ' ') || 'Custom'}
+                    {plan.targetCalories != null && ` · ${plan.targetCalories} kcal`}
+                    {plan.macroSplit?.protein != null && plan.targetCalories != null && ` · ${Math.round(plan.macroSplit.protein * plan.targetCalories / 400)} g protein`}
                   </p>
-                  <button
-                    onClick={() => setShowHistoryModal(false)}
-                    className="bg-gradient-to-r from-[#62E0A1] to-[#36CFFF] text-black px-4 py-2 rounded-lg text-sm font-semibold hover:from-[#36CFFF] hover:to-[#62E0A1] transition-all duration-300"
-                  >
-                    Generate Plan
-                  </button>
-              </div>
-            )}
-            </div>
-          </div>
-        </div>
+                </li>)}
+              </ul>
+            ) : <p className="journal-empty">No plans yet. Generated nutrition plans will appear here.</p>}
+        </JournalDialog>
       )}
-
-      <style>{`
-        .plan-btn {
-          min-width: 110px;
-          min-height: 38px;
-          padding: 0.5em 1em;
-          border-radius: 9999px;
-          font-weight: 500;
-          font-size: 1rem;
-          border: 2px solid #333 !important;
-          background: linear-gradient(90deg, #232526 0%, #414345 100%) !important;
-          color: #e5e7eb !important;
-          box-shadow: 0 2px 8px 0 rgba(0,0,0,0.10);
-          transition: background 0.18s, color 0.18s, border 0.18s, box-shadow 0.18s;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 0.18em 0.3em 0.18em 0;
-        }
-        .plan-btn.selected, .plan-btn:focus {
-          background: linear-gradient(90deg, #62E0A1 0%, #36CFFF 100%) !important;
-          color: #111 !important;
-          border-color: #62E0A1 !important;
-          outline: none;
-          box-shadow: 0 4px 16px 0 rgba(98,224,161,0.15) !important;
-        }
-        @keyframes marquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        .animate-marquee {
-          animation: marquee 32s linear infinite;
-        }
-      `}</style>
     </div>
   );
 };

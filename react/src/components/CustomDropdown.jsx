@@ -5,8 +5,8 @@ import { Fragment } from 'react';
 const CustomDropdown = ({ label, options, value, onChange, placeholder, className = '' }) => {
   return (
     <div className="space-y-1">
-      {label && <label className="block text-xs font-semibold mb-1">{label}</label>}
-      <Listbox value={value} onChange={onChange} as={Fragment}>
+      <Listbox value={value} onChange={onChange} as={Fragment} disabled={!options.length}>
+        {label && <Listbox.Label className="block text-xs font-semibold mb-1">{label}</Listbox.Label>}
         <div className="relative">
           <Listbox.Button
             className={`w-full px-2 py-1 bg-[#121212] text-white border border-gray-700 rounded text-sm flex justify-between items-center focus:outline-none focus:border-[#62E0A1] focus:ring-2 focus:ring-[#62E0A1]/20 hover:border-[#62E0A1] transition-all ${className}`}

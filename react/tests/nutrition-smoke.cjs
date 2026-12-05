@@ -2,14 +2,16 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
 (async () => {
-  const url = 'http://127.0.0.1:4177';
+  const url = process.env.FITLIFE_TEST_ORIGIN || 'http://127.0.0.1:4177';
   const browser = await chromium.launch();
   try {
     for (const width of [1440, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, serviceWorkers: 'block', deviceScaleFactor: 1 });
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.addInitScript(() => localStorage.setItem('fitlife_token', 'browser-fixture-only'));
+      await page.addInitScript(origin => {
+        if (location.origin === origin) localStorage.setItem('fitlife_token', 'browser-fixture-only');
+      }, url);
       const response = (calories) => ({
         totalNutrients: { calories, protein: 0, carbohydrates: 20, fats: 0 },
         targetNutrients: { calories: 2000, protein: 150, carbohydrates: 250, fats: 65 },
@@ -84,7 +86,7 @@ const { chromium } = require('playwright');
         over: [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth + 1)
           .slice(0, 10).map(el => [el.tagName, el.className, Math.round(el.getBoundingClientRect().right)])
       }));
-      if (width >= 1024) assert.ok(layout.scroll <= layout.width, JSON.stringify(layout));
+      assert.ok(layout.scroll <= layout.width, JSON.stringify(layout));
       emptyPlan = true;
       await page.reload();
       await page.getByText('No saved meals in this plan.', { exact: false }).waitFor({ timeout: 5000 });

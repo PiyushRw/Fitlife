@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
-const origin = 'http://127.0.0.1:4177';
+const origin = process.env.FITLIFE_TEST_ORIGIN || 'http://127.0.0.1:4177';
 
 (async () => {
   const browser = await chromium.launch();
