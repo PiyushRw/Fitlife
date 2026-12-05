@@ -32,9 +32,13 @@ jobs:
             react/package-lock.json
       - run: npm ci --no-audit --no-fund
         working-directory: backend
-      - run: node --check server.js && npm test
+      - run: node --check server.js && node --check server-postgres.js && npm test
         working-directory: backend
       - run: npm run test:postgres-schema
+        working-directory: backend
+        env:
+          FITLIFE_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/fitlife_test
+      - run: npm run test:postgres-api
         working-directory: backend
         env:
           FITLIFE_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/fitlife_test

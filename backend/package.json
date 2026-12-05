@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
+    "start:postgres-core": "node server-postgres.js",
     "dev": "nodemon server.js",
     "test": "node --test test/nutrition.test.js test/google-oauth.test.js",
     "test:postgres-schema": "node --test test/postgres-schema.test.js",
