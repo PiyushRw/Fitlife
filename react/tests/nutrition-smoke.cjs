@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 
 (async () => {
   const url = 'http://127.0.0.1:4177';
-  const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-background-networking'] });
+  const browser = await chromium.launch();
   try {
     for (const width of [1440, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, serviceWorkers: 'block', deviceScaleFactor: 1 });
@@ -42,6 +42,15 @@ const { chromium } = require('playwright');
       });
       await page.goto(`${url}/nutrition`);
       await page.getByText('Fixture oats', { exact: true }).waitFor({ timeout: 8000 });
+      const account = page.getByRole('button', { name: 'Fixture', exact: true });
+      await account.press('Enter');
+      const preferences = page.getByRole('banner').getByRole('link', { name: 'Preferences', exact: true });
+      await preferences.waitFor();
+      assert.equal(await account.getAttribute('aria-expanded'), 'true');
+      await preferences.press('Escape');
+      await preferences.waitFor({ state: 'hidden' });
+      assert.equal(await account.getAttribute('aria-expanded'), 'false');
+      assert.ok(await account.evaluate(button => button === document.activeElement));
       const eaten = page.getByRole('button', { name: 'Log Fixture oats' });
       await eaten.focus();
       await eaten.press('Enter');
@@ -81,7 +90,7 @@ const { chromium } = require('playwright');
       await page.getByText('No saved meals in this plan.', { exact: false }).waitFor({ timeout: 5000 });
       assert.equal(await page.getByRole('button', { name: /^Log / }).count(), 0);
       assert.deepEqual(errors, []);
-      console.log(`PASS ${width}px: keyboard, pending, retry, meal + photo payloads, zero values, confirmation, totals, empty plan, no page exceptions/overflow`);
+      console.log(`PASS ${width}px: account keyboard controls, pending, retry, meal + photo payloads, zero values, confirmation, totals, empty plan, no page exceptions; scroll width ${layout.scroll}px`);
       await page.close();
     }
   } finally {

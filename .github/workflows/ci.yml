@@ -25,3 +25,16 @@ jobs:
         working-directory: react
       - run: npm run build
         working-directory: react
+        env:
+          VITE_API_URL: http://127.0.0.1:4177
+      - run: npx playwright install --with-deps chromium
+        working-directory: react
+      - run: |
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4177 --strictPort &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:4177/
+          node tests/landing-smoke.cjs
+          node tests/nutrition-smoke.cjs
+        shell: bash
+        working-directory: react
