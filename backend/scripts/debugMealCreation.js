@@ -52,6 +52,7 @@ async function debugMealCreation() {
     // Now create a test meal
     console.log('Creating test meal...');
     const testMeal = await Meal.create({
+      createdBy: testUserId,
       name: 'Test Breakfast - weight-loss',
       type: 'breakfast',
       foods: [{

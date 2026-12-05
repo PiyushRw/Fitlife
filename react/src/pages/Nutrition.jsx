@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import FitLifeLogo from '../components/FitLifeLogo';
 import Sidebar from '../components/Sidebar';
 import NutritionCarousel from '../components/NutritionCarousel';
 import Spinner from '../components/Spinner';
-import { generateDietPlan, analyzeFoodImage } from '../utils/geminiApi';
 import ApiService from '../utils/api';
 import '../components/NutritionCarousel.css';
 
@@ -12,7 +11,8 @@ const Nutrition = () => {
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const location = useLocation();
+  const [isLogging, setIsLogging] = useState(false);
+  const [logFeedback, setLogFeedback] = useState(null);
 
   // Add state for daily intake stats
   const [dailyIntake, setDailyIntake] = useState({
@@ -166,12 +166,7 @@ const Nutrition = () => {
   const [selectedDays, setSelectedDays] = useState(7);
   const [dietPlan, setDietPlan] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [foodAnalysis, setFoodAnalysis] = useState({
-    protein: 'N/A',
-    calories: 'N/A',
-    sugar: 'N/A',
-    carbs: 'N/A'
-  });
+  const [foodAnalysis, setFoodAnalysis] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [uploadedImage, setUploadedImage] = useState(null);
   const [analysisError, setAnalysisError] = useState(null);
@@ -420,123 +415,55 @@ const Nutrition = () => {
 
   const handleImageUpload = (event) => {
     const file = event.target.files[0];
-    if (file && file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setUploadedImage(e.target.result);
-        setAnalysisError(null); // Clear any previous errors
-        
-        // Reset food analysis to N/A when new image is uploaded
-        setFoodAnalysis({
-          protein: 'N/A',
-          calories: 'N/A',
-          sugar: 'N/A',
-          carbs: 'N/A'
-        });
-      };
-      reader.readAsDataURL(file);
-    }
+    if (!file?.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setUploadedImage(reader.result);
+      setAnalysisError(null);
+      setFoodAnalysis(null);
+      setLogFeedback(null);
+    };
+    reader.readAsDataURL(file);
   };
 
   const analyzeFood = async () => {
-    if (!uploadedImage) {
-      return;
-    }
-
+    if (!uploadedImage) return;
     setIsAnalyzing(true);
+    setFoodAnalysis(null);
+    setAnalysisError(null);
+    setLogFeedback(null);
     try {
-      const token = localStorage.getItem('fitlife_token');
-      if (!token) {
-        return;
-      }
-
-      const base64Data = uploadedImage.split(',')[1]; // Remove data:image/jpeg;base64, prefix
-      
-      // Use the new backend API that automatically saves to database
-      const result = await ApiService.analyzeFoodImage({
-        imageBase64: base64Data
-      });
-      
-      if (result.success) {
-        // Update the food analysis display with the analyzed data
-        const analysis = result.data.analysis;
-        setFoodAnalysis({
-          protein: `${analysis.protein || 18} g`,
-          calories: `${analysis.calories || 320} kcal`,
-          sugar: `${analysis.sugar || 5} g`,
-          carbs: `${analysis.carbohydrates || 42} g`
-        });
-        setAnalysisError(null); // Clear any previous errors
-      } else {
-        // Handle error response (including non-food image error)
-        const errorMessage = result.error || 'Failed to analyze food';
-        console.error('Food analysis error:', errorMessage);
-        setAnalysisError(errorMessage);
-        
-        // Set N/A values when there's an error or non-food image
-        setFoodAnalysis({
-          protein: 'N/A',
-          calories: 'N/A',
-          sugar: 'N/A',
-          carbs: 'N/A'
-        });
-      }
+      const result = await ApiService.analyzeFoodImage({ imageBase64: uploadedImage.split(',')[1] });
+      if (!result.success) throw new Error(result.error);
+      const { name, nutrients } = result.data.foodItem;
+      setFoodAnalysis({ foodName: name, nutrients });
     } catch (error) {
-      console.error('Error analyzing food:', error);
-      setAnalysisError('Failed to analyze food. Please try again.');
-      
-      // Set N/A values when there's an error
-      setFoodAnalysis({
-        protein: 'N/A',
-        calories: 'N/A',
-        sugar: 'N/A',
-        carbs: 'N/A'
-      });
+      setAnalysisError(error.message || 'Failed to analyze food. Please try again.');
     } finally {
       setIsAnalyzing(false);
     }
   };
 
-  // Add function to add food to daily intake
-  const addFoodToDailyIntake = async (analysis) => {
+  const logFood = async (section, foodName, nutrients, mealType) => {
+    setIsLogging(true);
+    setLogFeedback({ section, message: 'Logging food…' });
     try {
-      const token = localStorage.getItem('fitlife_token');
-      if (!token) {
-        return;
-      }
-
-      const response = await fetch('/api/v1/nutrition/daily-intake/add-food', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          foodName: analysis.foodName || 'Analyzed Food',
-          nutrients: {
-            calories: analysis.calories || 320,
-            protein: analysis.protein || 18,
-            carbohydrates: analysis.carbohydrates || 42,
-            fats: analysis.fats || 12,
-            fiber: analysis.fiber || 3,
-            sugar: analysis.sugar || 5,
-            sodium: analysis.sodium || 0
-          },
-          mealType: 'snack'
-        })
-      });
-
-      if (response.ok) {
-        const result = await response.json();
-        if (result.success) {
-          // Update daily intake stats
-          setDailyIntake(result.data.dailyIntake);
-        }
-      }
-    } catch (error) {
-      console.error('Error adding food to daily intake:', error);
+      const result = await ApiService.addFoodToIntake({ foodName, nutrients, mealType });
+      if (!result.success || !result.data?.dailyIntake) throw new Error('Food log was not confirmed');
+      setDailyIntake(result.data.dailyIntake);
+      setLogFeedback({ section, message: `Logged ${foodName}.` });
+    } catch {
+      setLogFeedback({ section, message: 'Could not log food. Please try again.' });
+    } finally {
+      setIsLogging(false);
     }
   };
+
+  const renderLogStatus = (section) => (
+    <p role="status" className="mt-2 text-sm text-gray-200">
+      {logFeedback?.section === section ? logFeedback.message : ''}
+    </p>
+  );
 
   // Generate dynamic meal plan for any number of days
   const generateDynamicMealPlan = (targetCalories, macroSplit, daysCount) => {
@@ -1085,143 +1012,29 @@ const Nutrition = () => {
                 {/* Today's Meals */}
                 <div className="bg-[#1A1A1A] p-4 rounded-lg border border-gray-700">
                   <h3 className="text-md font-semibold text-[#36CFFF] mb-3">🍽️ What to Eat Today</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                    {/* Breakfast */}
-                    <div className="bg-[#121212] p-3 rounded-lg border border-gray-600">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-[#62E0A1]">🌅 Breakfast</span>
-                        <span className="text-xs text-gray-400">7:00 AM</span>
-                      </div>
-                      <p className="text-xs text-gray-300 mb-1">
-                        {aiMealPlan.meals?.[0]?.meals?.[0]?.name || 'Oatmeal with berries and nuts'}
-                      </p>
-                      <p className="text-xs text-gray-400 mb-2">
-                        {aiMealPlan.meals?.[0]?.meals?.[0]?.totalNutrients?.calories || Math.round((aiMealPlan.targetCalories || 2000) * 0.25)} calories
-                      </p>
-                      <button
-                        onClick={() => {
-                          const calories = aiMealPlan.meals?.[0]?.meals?.[0]?.totalNutrients?.calories || Math.round((aiMealPlan.targetCalories || 2000) * 0.25);
-                          const protein = aiMealPlan.meals?.[0]?.meals?.[0]?.totalNutrients?.protein || Math.round((aiMealPlan.macroSplit?.protein || 25) / 100 * (aiMealPlan.targetCalories || 2000) * 0.25 / 4);
-                          const carbs = aiMealPlan.meals?.[0]?.meals?.[0]?.totalNutrients?.carbohydrates || Math.round((aiMealPlan.macroSplit?.carbohydrates || 40) / 100 * (aiMealPlan.targetCalories || 2000) * 0.25 / 4);
-                          const fats = aiMealPlan.meals?.[0]?.meals?.[0]?.totalNutrients?.fats || Math.round((aiMealPlan.macroSplit?.fats || 35) / 100 * (aiMealPlan.targetCalories || 2000) * 0.25 / 9);
-                          
-                          addFoodToDailyIntake({
-                            name: aiMealPlan.meals?.[0]?.meals?.[0]?.name || 'Breakfast',
-                            calories: calories,
-                            protein: protein,
-                            carbohydrates: carbs,
-                            fats: fats
-                          });
-                        }}
-                        className="w-full bg-[#62E0A1] text-black px-2 py-1 rounded text-xs font-semibold hover:bg-[#36CFFF] transition-all duration-300"
-                        title="Mark as eaten"
-                      >
-                        ✓ Eaten
-                      </button>
+                  {aiMealPlan.meals?.[0]?.meals?.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+                      {aiMealPlan.meals[0].meals.filter(Boolean).map((meal, index) => (
+                        <div key={meal._id ?? index} className="rounded-lg border border-gray-600 bg-[#121212] p-3">
+                          <p className="mb-1 text-sm font-medium capitalize text-[#62E0A1]">{meal.type}</p>
+                          <p className="mb-1 text-sm text-gray-300">{meal.name}</p>
+                          <p className="mb-2 text-xs text-gray-400">{meal.totalNutrients?.calories ?? 'Unknown'} calories</p>
+                          <button
+                            type="button"
+                            aria-label={`Log ${meal.name}`}
+                            disabled={isLogging || !Number.isFinite(meal.totalNutrients?.calories)}
+                            onClick={() => logFood('plan', meal.name, meal.totalNutrients, meal.type)}
+                            className="min-h-11 w-full rounded bg-[#62E0A1] px-2 text-xs font-semibold text-black hover:bg-[#36CFFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#36CFFF] disabled:opacity-60"
+                          >
+                            Log meal
+                          </button>
+                        </div>
+                      ))}
                     </div>
-
-                    {/* Lunch */}
-                    <div className="bg-[#121212] p-3 rounded-lg border border-gray-600">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-[#36CFFF]">🌞 Lunch</span>
-                        <span className="text-xs text-gray-400">12:30 PM</span>
-                      </div>
-                      <p className="text-xs text-gray-300 mb-1">
-                        {aiMealPlan.meals?.[0]?.meals?.[1]?.name || 'Grilled chicken salad'}
-                      </p>
-                      <p className="text-xs text-gray-400 mb-2">
-                        {aiMealPlan.meals?.[0]?.meals?.[1]?.totalNutrients?.calories || Math.round((aiMealPlan.targetCalories || 2000) * 0.35)} calories
-                      </p>
-                      <button
-                        onClick={() => {
-                          const calories = aiMealPlan.meals?.[0]?.meals?.[1]?.totalNutrients?.calories || Math.round((aiMealPlan.targetCalories || 2000) * 0.35);
-                          const protein = aiMealPlan.meals?.[0]?.meals?.[1]?.totalNutrients?.protein || Math.round((aiMealPlan.macroSplit?.protein || 25) / 100 * (aiMealPlan.targetCalories || 2000) * 0.35 / 4);
-                          const carbs = aiMealPlan.meals?.[0]?.meals?.[1]?.totalNutrients?.carbohydrates || Math.round((aiMealPlan.macroSplit?.carbohydrates || 40) / 100 * (aiMealPlan.targetCalories || 2000) * 0.35 / 4);
-                          const fats = aiMealPlan.meals?.[0]?.meals?.[1]?.totalNutrients?.fats || Math.round((aiMealPlan.macroSplit?.fats || 35) / 100 * (aiMealPlan.targetCalories || 2000) * 0.35 / 9);
-                          
-                          addFoodToDailyIntake({
-                            name: aiMealPlan.meals?.[0]?.meals?.[1]?.name || 'Lunch',
-                            calories: calories,
-                            protein: protein,
-                            carbohydrates: carbs,
-                            fats: fats
-                          });
-                        }}
-                        className="w-full bg-[#36CFFF] text-black px-2 py-1 rounded text-xs font-semibold hover:bg-[#F2B33D] transition-all duration-300"
-                        title="Mark as eaten"
-                      >
-                        ✓ Eaten
-                      </button>
-                    </div>
-
-                    {/* Dinner */}
-                    <div className="bg-[#121212] p-3 rounded-lg border border-gray-600">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-[#F2B33D]">🌙 Dinner</span>
-                        <span className="text-xs text-gray-400">7:00 PM</span>
-                      </div>
-                      <p className="text-xs text-gray-300 mb-1">
-                        {aiMealPlan.meals?.[0]?.meals?.[2]?.name || 'Salmon with quinoa'}
-                      </p>
-                      <p className="text-xs text-gray-400 mb-2">
-                        {aiMealPlan.meals?.[0]?.meals?.[2]?.totalNutrients?.calories || Math.round((aiMealPlan.targetCalories || 2000) * 0.30)} calories
-                      </p>
-                      <button
-                        onClick={() => {
-                          const calories = aiMealPlan.meals?.[0]?.meals?.[2]?.totalNutrients?.calories || Math.round((aiMealPlan.targetCalories || 2000) * 0.30);
-                          const protein = aiMealPlan.meals?.[0]?.meals?.[2]?.totalNutrients?.protein || Math.round((aiMealPlan.macroSplit?.protein || 25) / 100 * (aiMealPlan.targetCalories || 2000) * 0.30 / 4);
-                          const carbs = aiMealPlan.meals?.[0]?.meals?.[2]?.totalNutrients?.carbohydrates || Math.round((aiMealPlan.macroSplit?.carbohydrates || 40) / 100 * (aiMealPlan.targetCalories || 2000) * 0.30 / 4);
-                          const fats = aiMealPlan.meals?.[0]?.meals?.[2]?.totalNutrients?.fats || Math.round((aiMealPlan.macroSplit?.fats || 35) / 100 * (aiMealPlan.targetCalories || 2000) * 0.30 / 9);
-                          
-                          addFoodToDailyIntake({
-                            name: aiMealPlan.meals?.[0]?.meals?.[2]?.name || 'Dinner',
-                            calories: calories,
-                            protein: protein,
-                            carbohydrates: carbs,
-                            fats: fats
-                          });
-                        }}
-                        className="w-full bg-[#F2B33D] text-black px-2 py-1 rounded text-xs font-semibold hover:bg-[#FF6B35] transition-all duration-300"
-                        title="Mark as eaten"
-                      >
-                        ✓ Eaten
-                      </button>
-                    </div>
-
-                    {/* Snacks */}
-                    <div className="bg-[#121212] p-3 rounded-lg border border-gray-600">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-[#FF6B35]">🍎 Snacks</span>
-                        <span className="text-xs text-gray-400">10AM & 3PM</span>
-                      </div>
-                      <p className="text-xs text-gray-300 mb-1">
-                        {aiMealPlan.meals?.[0]?.meals?.[3]?.name || 'Apple with nuts'}
-                      </p>
-                      <p className="text-xs text-gray-400 mb-2">
-                        {aiMealPlan.meals?.[0]?.meals?.[3]?.totalNutrients?.calories || Math.round((aiMealPlan.targetCalories || 2000) * 0.05)} calories
-                      </p>
-                      <button
-                        onClick={() => {
-                          const calories = aiMealPlan.meals?.[0]?.meals?.[3]?.totalNutrients?.calories || Math.round((aiMealPlan.targetCalories || 2000) * 0.05);
-                          const protein = aiMealPlan.meals?.[0]?.meals?.[3]?.totalNutrients?.protein || Math.round((aiMealPlan.macroSplit?.protein || 25) / 100 * (aiMealPlan.targetCalories || 2000) * 0.05 / 4);
-                          const carbs = aiMealPlan.meals?.[0]?.meals?.[3]?.totalNutrients?.carbohydrates || Math.round((aiMealPlan.macroSplit?.carbohydrates || 40) / 100 * (aiMealPlan.targetCalories || 2000) * 0.05 / 4);
-                          const fats = aiMealPlan.meals?.[0]?.meals?.[3]?.totalNutrients?.fats || Math.round((aiMealPlan.macroSplit?.fats || 35) / 100 * (aiMealPlan.targetCalories || 2000) * 0.05 / 9);
-                          
-                          addFoodToDailyIntake({
-                            name: aiMealPlan.meals?.[0]?.meals?.[3]?.name || 'Snacks',
-                            calories: calories,
-                            protein: protein,
-                            carbohydrates: carbs,
-                            fats: fats
-                          });
-                        }}
-                        className="w-full bg-[#FF6B35] text-black px-2 py-1 rounded text-xs font-semibold hover:bg-[#62E0A1] transition-all duration-300"
-                        title="Mark as eaten"
-                      >
-                        ✓ Eaten
-                      </button>
-                    </div>
-                  </div>
+                  ) : (
+                    <p className="text-sm text-gray-300">No saved meals in this plan. Generate a new plan to log its meals.</p>
+                  )}
+                  {renderLogStatus('plan')}
                 </div>
 
                 {/* Nutrition Summary */}
@@ -1325,13 +1138,13 @@ const Nutrition = () => {
                       className="object-cover w-48 h-48 border border-gray-700 rounded-lg" 
                     />
                   </div>
-                  <label className="bg-[#62E0A1] text-black px-4 py-2 rounded-full font-medium cursor-pointer hover:bg-green-300 transition-colors flex items-center gap-2 mb-3 w-full justify-center">
+                  <label className="bg-[#62E0A1] text-black px-4 py-2 rounded-full font-medium cursor-pointer hover:bg-green-300 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 transition-colors flex items-center gap-2 mb-3 w-full justify-center">
                     <i className="fas fa-upload"></i> Choose Food Photo
-                    <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                    <input type="file" accept="image/*" onChange={handleImageUpload} disabled={isAnalyzing || isLogging} className="sr-only" />
                   </label>
                   <button 
                     onClick={analyzeFood}
-                    disabled={isAnalyzing || !uploadedImage}
+                    disabled={isAnalyzing || isLogging || !uploadedImage}
                     className="bg-[#62E0A1] text-black px-6 py-3 rounded-full font-semibold hover:scale-105 transition shadow-lg hover:shadow-xl w-full disabled:opacity-50 disabled:cursor-not-allowed relative"
                   >
                     {isAnalyzing ? (
@@ -1352,7 +1165,7 @@ const Nutrition = () => {
                   
                   {/* Error Message Display */}
                   {analysisError && (
-                    <div className="w-full mb-4 p-4 bg-red-900/20 border border-red-500/30 rounded-lg">
+                    <div role="alert" className="w-full mb-4 p-4 bg-red-900/20 border border-red-500/30 rounded-lg">
                       <div className="flex items-center justify-center md:justify-start">
                         <i className="fas fa-exclamation-triangle text-red-400 mr-3"></i>
                         <p className="text-red-300 text-sm">{analysisError}</p>
@@ -1363,45 +1176,33 @@ const Nutrition = () => {
                   <div className="grid w-full grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8">
                     <div className="bg-[#121212] rounded-lg p-8 flex flex-col items-center justify-center min-h-[120px]">
                       <p className="mb-2 text-xs text-center text-gray-400">Protein</p>
-                      <p className="text-2xl font-bold text-center">{foodAnalysis.protein}</p>
+                      <p className="text-2xl font-bold text-center">{foodAnalysis ? `${foodAnalysis.nutrients.protein} g` : 'N/A'}</p>
                     </div>
                     <div className="bg-[#121212] rounded-lg p-8 flex flex-col items-center justify-center min-h-[120px]">
                       <p className="mb-2 text-xs text-center text-gray-400">Calories</p>
-                      <p className="text-2xl font-bold text-center">{foodAnalysis.calories}</p>
+                      <p className="text-2xl font-bold text-center">{foodAnalysis ? `${foodAnalysis.nutrients.calories} kcal` : 'N/A'}</p>
                     </div>
                     <div className="bg-[#121212] rounded-lg p-8 flex flex-col items-center justify-center min-h-[120px]">
                       <p className="mb-2 text-xs text-center text-gray-400">Sugar</p>
-                      <p className="text-2xl font-bold text-center">{foodAnalysis.sugar}</p>
+                      <p className="text-2xl font-bold text-center">{foodAnalysis ? `${foodAnalysis.nutrients.sugar} g` : 'N/A'}</p>
                     </div>
                     <div className="bg-[#121212] rounded-lg p-8 flex flex-col items-center justify-center min-h-[120px]">
                       <p className="mb-2 text-xs text-center text-gray-400">Carbohydrates</p>
-                      <p className="text-2xl font-bold text-center">{foodAnalysis.carbs}</p>
+                      <p className="text-2xl font-bold text-center">{foodAnalysis ? `${foodAnalysis.nutrients.carbohydrates} g` : 'N/A'}</p>
                     </div>
                   </div>
                   
-                  {/* Add to Daily Intake Button */}
-                  {foodAnalysis.calories !== 'N/A' && (
-                    <div className="mt-6 w-full flex justify-center items-center">
-                      <button
-                        onClick={() => {
-                          const analysis = {
-                            name: 'Analyzed Food',
-                            calories: parseFloat(foodAnalysis.calories) || 0,
-                            protein: parseFloat(foodAnalysis.protein) || 0,
-                            carbohydrates: parseFloat(foodAnalysis.carbs) || 0,
-                            fats: 0, // Default to 0 since fats aren't analyzed
-                            sugar: parseFloat(foodAnalysis.sugar) || 0
-                          };
-                          addFoodToDailyIntake(analysis);
-                        }}
-                        className="bg-gradient-to-r from-[#62E0A1] to-[#36CFFF] text-black px-8 py-3 rounded-lg font-semibold hover:from-[#36CFFF] hover:to-[#62E0A1] transition-all duration-300 shadow-lg"
-                        title="Add this food to your daily intake"
-                      >
-                        <i className="fas fa-plus mr-2"></i>
-                        Add to Daily Intake
-                      </button>
-                    </div>
+                  {Number.isFinite(foodAnalysis?.nutrients?.calories) && (
+                    <button
+                      type="button"
+                      disabled={isLogging || isAnalyzing}
+                      onClick={() => logFood('photo', foodAnalysis.foodName, foodAnalysis.nutrients, 'snack')}
+                      className="mt-6 rounded-lg bg-[#62E0A1] px-8 py-3 font-semibold text-black hover:bg-[#36CFFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#36CFFF] disabled:opacity-60"
+                    >
+                      Add to Daily Intake
+                    </button>
                   )}
+                  {renderLogStatus('photo')}
                 </div>
               </div>
             </div>

@@ -181,12 +181,17 @@ http://localhost:5000/api/v1
 
 | Method | Endpoint | Description | Access |
 |--------|----------|-------------|---------|
-| GET | `/nutrition/plans` | Get all nutrition plans | Public |
-| GET | `/nutrition/plans/:id` | Get single nutrition plan | Public |
-| POST | `/nutrition/plans` | Create nutrition plan | Private |
-| GET | `/nutrition/foods` | Get all food items | Public |
+| GET | `/nutrition/plans` | List public plan summaries | Public |
+| GET | `/nutrition/plans/:id` | Get public plan summary or the owner's full plan | Public / Owner |
+| POST | `/nutrition/plans` | Create a plan using meals owned by the current user | Private |
+| DELETE | `/nutrition/plans/:id` | Delete an owned plan; unavailable plans return 404 | Owner |
+| GET | `/nutrition/my-meals` | List meals owned by the current user | Private |
+| GET | `/nutrition/foods` | List public catalog foods | Public |
 | POST | `/nutrition/foods` | Create custom food item | Private |
 | GET | `/nutrition/my-plans` | Get user's nutrition plans | Private |
+| POST | `/nutrition/daily-intake/add-food` | Log food and update daily totals in one write | Private |
+
+Run `npm ci` and `npm test` in `backend` to exercise the nutrition fixtures without a database, `.env`, or external APIs. Legacy meals without `createdBy` stay hidden: regenerate the user's plan or backfill only when ownership is known from a trusted source. Verify the unique `{ userId: 1, date: 1 }` DailyIntake index exists before deploying; intake dates are keyed on server-local midnight, so keep the server timezone consistent and review any off-midnight legacy rows separately.
 
 ### AI Assistant Endpoints
 

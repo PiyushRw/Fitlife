@@ -23,11 +23,11 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex items-center justify-between px-6 sm:px-10 py-5 bg-[#232323] shadow sticky top-0 z-50" style={{minHeight:'68px'}}>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-10 py-3 bg-[#232323] shadow">
           <div className="flex items-center space-x-2">
             <FitLifeLogo />
           </div>
-          <nav className="flex items-center space-x-8 text-[17px] font-semibold">
+          <nav aria-label="Primary" className="flex flex-wrap items-center text-base font-semibold">
             <Link to="/workouts" className="text-gray-300 hover:bg-gray-700 hover:text-white block px-3 py-2 rounded-md text-base font-medium">
               Workouts
             </Link>
@@ -85,19 +85,63 @@ const Navigation = () => {
     e.preventDefault();
     if (!isAuthenticated) {
       navigate('/register');
-    } else if (window.innerWidth <= 768) {
-      setIsDropdownOpen(!isDropdownOpen);
+    } else {
+      setIsDropdownOpen(open => !open);
     }
   };
 
   return (
     <ErrorBoundary>
       <div className="relative">
-        <header className="flex items-center justify-between px-6 sm:px-10 py-5 bg-[#232323] shadow sticky top-0 z-50" style={{minHeight:'68px'}}>
+        <header className="flex flex-wrap items-center justify-between gap-x-2 px-4 pt-3 lg:gap-x-8 lg:px-10 lg:py-4 bg-[#232323] shadow sticky top-0 z-50">
           <div className="flex items-center space-x-2">
             <FitLifeLogo />
           </div>
-          <nav className="flex items-center space-x-8 text-[17px] font-semibold">
+          <div
+            className="relative lg:order-last"
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setIsDropdownOpen(false);
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Escape' && isDropdownOpen) {
+                setIsDropdownOpen(false);
+                event.currentTarget.querySelector('button').focus();
+              }
+            }}
+          >
+              <button
+                onClick={handleNavigation}
+                aria-expanded={isAuthenticated ? isDropdownOpen : undefined}
+                className="min-h-11 max-w-[8rem] lg:max-w-[12rem] truncate rounded-full border border-[#62E0A1]/40 px-3 lg:px-5 py-2 text-sm font-semibold text-[#62E0A1] hover:bg-[#62E0A1]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#62E0A1]"
+              >
+                {displayName}
+              </button>
+            {isDropdownOpen && isAuthenticated && (
+            <div className="absolute right-0 top-full z-50 w-40 rounded-md bg-[#2D2D2D] py-2 shadow-lg">
+              <NavLink
+                to="/preference"
+                className="block px-4 py-3 text-sm text-gray-300 hover:bg-[#3D3D3D] hover:text-white transition-colors duration-200"
+                onClick={() => setIsDropdownOpen(false)}
+              >
+                <div className="flex items-center space-x-2">
+                  <i className="fas fa-cog w-5 text-center"></i>
+                  <span>Preferences</span>
+                </div>
+              </NavLink>
+              <NavLink
+                to="/signout"
+                className="block px-4 py-3 text-sm text-gray-300 hover:bg-[#3D3D3D] hover:text-white transition-colors duration-200"
+                onClick={() => setIsDropdownOpen(false)}
+              >
+                <div className="flex items-center space-x-2">
+                  <i className="fas fa-sign-out-alt w-5 text-center"></i>
+                  <span>Sign Out</span>
+                </div>
+              </NavLink>
+            </div>
+            )}
+          </div>
+          <nav aria-label="Primary" className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-1 border-t border-white/10 mt-2 text-sm font-semibold lg:w-auto lg:justify-end lg:gap-x-6 lg:border-0 lg:mt-0 lg:ml-auto lg:text-base [&>a]:inline-flex [&>a]:items-center [&>a]:min-h-11">
             <NavLink to="/" end className={({ isActive }) => `relative transition text-white px-1 pb-1 ${isActive ? 'after:absolute after:left-0 after:bottom-0 after:w-full after:h-[3px] after:bg-[#62E0A1] after:rounded-full after:content-[\'\'] text-white' : 'hover:text-[#62E0A1]'}`}>
               Home
             </NavLink>
@@ -110,58 +154,6 @@ const Navigation = () => {
             <NavLink to="/ai-companion" className={({ isActive }) => `relative transition text-white px-1 pb-1 ${isActive ? 'after:absolute after:left-0 after:bottom-0 after:w-full after:h-[3px] after:bg-[#62E0A1] after:rounded-full after:content-[\'\'] text-white' : 'hover:text-[#62E0A1]'}`}>
               AI Companion
             </NavLink>
-            
-            <div className="relative">
-              <div 
-                className="flex items-center"
-                onMouseEnter={() => isAuthenticated && setIsDropdownOpen(true)}
-                onMouseLeave={() => {
-                  // Add a small delay to allow moving to the dropdown
-                  setTimeout(() => {
-                    if (!document.querySelector('.dropdown-menu:hover')) {
-                      setIsDropdownOpen(false);
-                    }
-                  }, 100);
-                }}
-              >
-                <button
-                  onClick={handleNavigation}
-                  className="ml-4 bg-gradient-to-r from-[#62E0A1] to-[#F2B33D] text-black px-5 py-2 rounded-full font-semibold shadow-none text-[15px] hover:scale-105 transition-all border border-[#232323] flex items-center"
-                  style={{height:'38px', minWidth: '120px', textAlign: 'center', justifyContent: 'center' }}
-                >
-                  {displayName}
-                </button>
-              </div>
-              
-              {/* Dropdown Menu */}
-              <div 
-                className={`dropdown-menu absolute right-0 w-40 bg-[#2D2D2D] rounded-md shadow-lg py-2 z-50 transition-all duration-200 ${isDropdownOpen && isAuthenticated ? 'opacity-100 visible' : 'opacity-0 invisible'}`}
-                style={{ top: 'calc(100% + 30px)' }}
-                onMouseEnter={() => setIsDropdownOpen(true)}
-                onMouseLeave={() => setIsDropdownOpen(false)}
-              >
-                <NavLink
-                  to="/preference"
-                  className="block px-4 py-3 text-sm text-gray-300 hover:bg-[#3D3D3D] hover:text-white transition-colors duration-200"
-                  onClick={() => setIsDropdownOpen(false)}
-                >
-                  <div className="flex items-center space-x-2">
-                    <i className="fas fa-cog w-5 text-center"></i>
-                    <span>Preferences</span>
-                  </div>
-                </NavLink>
-                <NavLink
-                  to="/signout"
-                  className="block px-4 py-3 text-sm text-gray-300 hover:bg-[#3D3D3D] hover:text-white transition-colors duration-200"
-                  onClick={() => setIsDropdownOpen(false)}
-                >
-                  <div className="flex items-center space-x-2">
-                    <i className="fas fa-sign-out-alt w-5 text-center"></i>
-                    <span>Sign Out</span>
-                  </div>
-                </NavLink>
-              </div>
-            </div>
           </nav>
         </header>
       

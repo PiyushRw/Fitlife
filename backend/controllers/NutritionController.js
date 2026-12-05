@@ -1,34 +1,7 @@
-import { NutritionPlan, Meal, FoodItem, DailyIntake } from "../models/Nutrition.js";
+import { NutritionPlan, FoodItem, DailyIntake } from "../models/Nutrition.js";
 import asyncHandler from "express-async-handler";
 import fetch from 'node-fetch';
 
-export const addNutritionLog = asyncHandler(async (req, res, next) => {
-  const { food, calories, protein, carbs, fats } = req.body;
-  const nutrition = await NutritionPlan.findById(req.params.id);
-  if (!nutrition) {
-    return next(
-      new ErrorResponse(`Nutrition not found with id of ${req.params.id}`, 404)
-    );
-  }
-  nutrition.log.push({ food, calories, protein, carbs, fats });
-  await nutrition.save();
-  res.status(200).json({
-    success: true,
-    data: nutrition,
-  });
-});
-
-export const saveNutritionPlan = asyncHandler(async (req, res, next) => {
-  const { plan } = req.body;
-  const nutrition = await NutritionPlan.create({
-    user: req.user.id,
-    plan,
-  });
-  res.status(201).json({
-    success: true,
-    data: nutrition,
-  });
-});
 
 // @desc    Save AI-generated nutrition plan
 // @route   POST /api/v1/nutrition/save-ai-plan
@@ -286,80 +259,42 @@ export const getMyFoodItems = asyncHandler(async (req, res, next) => {
 // @desc    Add food consumption to daily intake
 // @route   POST /api/v1/nutrition/daily-intake/add-food
 // @access  Private
+const intakeKey = (userId) => {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  return { userId, date };
+};
+
+const updateIntake = async (key, update) => {
+  const options = { upsert: true, new: true, runValidators: true };
+  try {
+    return await DailyIntake.findOneAndUpdate(key, update, options);
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    // Another request created this same day's record first.
+    return DailyIntake.findOneAndUpdate(key, update, { ...options, upsert: false });
+  }
+};
+
+const targetKeys = ['calories', 'protein', 'carbohydrates', 'fats'];
+const nutrientKeys = [...targetKeys, 'fiber', 'sugar', 'sodium'];
+const validAmount = (value) => Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
+
 export const addFoodToDailyIntake = async (req, res, next) => {
   try {
-    const { foodName, nutrients, mealType = 'snack' } = req.body;
-    
-    if (!foodName || !nutrients) {
-      return res.status(400).json({
-        success: false,
-        error: 'Food name and nutrients are required'
-      });
+    const { foodName, nutrients, mealType = 'snack' } = req.body ?? {};
+    if (typeof foodName !== 'string' || !foodName.trim() || !nutrients ||
+        typeof nutrients !== 'object' || Array.isArray(nutrients) || !validAmount(nutrients.calories) ||
+        nutrientKeys.some(key => Object.hasOwn(nutrients, key) && !validAmount(nutrients[key])) ||
+        !['breakfast', 'lunch', 'dinner', 'snack'].includes(mealType)) {
+      return res.status(400).json({ success: false, error: 'Provide a food name, valid meal type, and non-negative nutrients including calories' });
     }
 
-    // Get today's date (start of day)
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Find or create today's intake record
-    let dailyIntake = await DailyIntake.findOne({
-      userId: req.user.id,
-      date: {
-        $gte: today,
-        $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000)
-      }
+    const amounts = Object.fromEntries(nutrientKeys.map(key => [key, nutrients[key] ?? 0]));
+    const dailyIntake = await updateIntake(intakeKey(req.user.id), {
+      $push: { consumedFoods: { foodName: foodName.trim(), nutrients: amounts, mealType } },
+      $inc: Object.fromEntries(nutrientKeys.map(key => [`totalNutrients.${key}`, amounts[key]]))
     });
-
-    if (!dailyIntake) {
-      // Create new daily intake record
-      dailyIntake = new DailyIntake({
-        userId: req.user.id,
-        date: today,
-        totalNutrients: {
-          calories: 0,
-          protein: 0,
-          carbohydrates: 0,
-          fats: 0,
-          fiber: 0,
-          sugar: 0,
-          sodium: 0
-        },
-        targetNutrients: {
-          calories: 2000,
-          protein: 150,
-          carbohydrates: 250,
-          fats: 65
-        },
-        consumedFoods: []
-      });
-    }
-
-    // Add the consumed food
-    dailyIntake.consumedFoods.push({
-      foodName,
-      nutrients: {
-        calories: nutrients.calories || 0,
-        protein: nutrients.protein || 0,
-        carbohydrates: nutrients.carbohydrates || 0,
-        fats: nutrients.fats || 0,
-        fiber: nutrients.fiber || 0,
-        sugar: nutrients.sugar || 0,
-        sodium: nutrients.sodium || 0
-      },
-      mealType,
-      consumedAt: new Date()
-    });
-
-    // Update total nutrients
-    dailyIntake.totalNutrients.calories += nutrients.calories || 0;
-    dailyIntake.totalNutrients.protein += nutrients.protein || 0;
-    dailyIntake.totalNutrients.carbohydrates += nutrients.carbohydrates || 0;
-    dailyIntake.totalNutrients.fats += nutrients.fats || 0;
-    dailyIntake.totalNutrients.fiber += nutrients.fiber || 0;
-    dailyIntake.totalNutrients.sugar += nutrients.sugar || 0;
-    dailyIntake.totalNutrients.sodium += nutrients.sodium || 0;
-
-    await dailyIntake.save();
 
     res.status(200).json({
       success: true,
@@ -384,18 +319,7 @@ export const addFoodToDailyIntake = async (req, res, next) => {
 // @access  Private
 export const getTodayIntake = async (req, res, next) => {
   try {
-    // Get today's date (start of day)
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Find today's intake record
-    const dailyIntake = await DailyIntake.findOne({
-      userId: req.user.id,
-      date: {
-        $gte: today,
-        $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000)
-      }
-    });
+    const dailyIntake = await DailyIntake.findOne(intakeKey(req.user.id));
 
     if (!dailyIntake) {
       // Return default values if no intake record exists
@@ -455,52 +379,14 @@ export const getTodayIntake = async (req, res, next) => {
 // @access  Private
 export const updateTargetNutrients = async (req, res, next) => {
   try {
-    const { calories, protein, carbohydrates, fats } = req.body;
-
-    // Get today's date (start of day)
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Find or create today's intake record
-    let dailyIntake = await DailyIntake.findOne({
-      userId: req.user.id,
-      date: {
-        $gte: today,
-        $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000)
-      }
-    });
-
-    if (!dailyIntake) {
-      // Create new daily intake record
-      dailyIntake = new DailyIntake({
-        userId: req.user.id,
-        date: today,
-        totalNutrients: {
-          calories: 0,
-          protein: 0,
-          carbohydrates: 0,
-          fats: 0,
-          fiber: 0,
-          sugar: 0,
-          sodium: 0
-        },
-        targetNutrients: {
-          calories: calories || 2000,
-          protein: protein || 150,
-          carbohydrates: carbohydrates || 250,
-          fats: fats || 65
-        },
-        consumedFoods: []
-      });
-    } else {
-      // Update target nutrients
-      dailyIntake.targetNutrients.calories = calories || dailyIntake.targetNutrients.calories;
-      dailyIntake.targetNutrients.protein = protein || dailyIntake.targetNutrients.protein;
-      dailyIntake.targetNutrients.carbohydrates = carbohydrates || dailyIntake.targetNutrients.carbohydrates;
-      dailyIntake.targetNutrients.fats = fats || dailyIntake.targetNutrients.fats;
+    const provided = targetKeys.filter(key => Object.hasOwn(req.body ?? {}, key));
+    if (!provided.length || provided.some(key => !validAmount(req.body[key]) || req.body[key] === 0)) {
+      return res.status(400).json({ success: false, error: 'Provide at least one positive nutrient target' });
     }
 
-    await dailyIntake.save();
+    const dailyIntake = await updateIntake(intakeKey(req.user.id), {
+      $set: Object.fromEntries(provided.map(key => [`targetNutrients.${key}`, req.body[key]]))
+    });
 
     res.status(200).json({
       success: true,

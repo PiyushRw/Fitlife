@@ -1,46 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { FaInstagram, FaYoutube, FaTwitter, FaEnvelope, FaTiktok, FaLinkedin } from 'react-icons/fa';
-import FitLifeLogo from '../components/FitLifeLogo';
 import image1 from '../assets/images/1.jpg';
 import image2 from '../assets/images/2.jpg';
 import image3 from '../assets/images/3.jpg';
-import heroImage from '../assets/images/Untitled design.png';
+import heroImage from '../assets/images/workout-hero.webp';
 
 const HomePage = () => {
   const [currentTestimonial, setCurrentTestimonial] = useState(0);
-  const [goalInput, setGoalInput] = useState('');
-  const [isAIOpen, setIsAIOpen] = useState(false);
-  const [isImageLoaded, setIsImageLoaded] = useState(false);
   const [visibleSections, setVisibleSections] = useState(new Set());
-  const [aiMessages, setAiMessages] = useState([
-    {
-      id: 1,
-      type: 'ai',
-      content: 'Hi there! How can I help you with your fitness goals today?'
-    },
-    {
-      id: 2,
-      type: 'user',
-      content: "What's a good post-workout meal?"
-    },
-    {
-      id: 3,
-      type: 'ai',
-      content: 'A balanced post-workout meal includes protein and carbs. For example, grilled chicken with brown rice and veggies!'
-    },
-    {
-      id: 4,
-      type: 'user',
-      content: 'Thank you! And how often should I do cardio?'
-    },
-    {
-      id: 5,
-      type: 'ai',
-      content: 'Aim for at least 150 minutes of moderate cardio per week, like brisk walking or cycling.'
-    }
-  ]);
-  const [aiInput, setAiInput] = useState('');
 
   // Refs for scroll animations
   const featuresRef = useRef(null);
@@ -83,15 +51,6 @@ const HomePage = () => {
     return () => clearInterval(interval);
   }, [testimonials.length]);
 
-  // Handle image loading
-  useEffect(() => {
-    const img = new Image();
-    img.onload = () => {
-      setIsImageLoaded(true);
-    };
-    img.src = heroImage;
-  }, []);
-
   // Intersection Observer for scroll animations
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -133,70 +92,33 @@ const HomePage = () => {
     };
   }, []);
 
-  const handleGoalSubmit = (e) => {
-    e.preventDefault();
-    if (goalInput.trim()) {
-      console.log('New goal added:', goalInput);
-      setGoalInput('');
-    }
-  };
-
-  const handleAISubmit = (e) => {
-    e.preventDefault();
-    if (aiInput.trim()) {
-      const newMessage = {
-        id: aiMessages.length + 1,
-        type: 'user',
-        content: aiInput
-      };
-      setAiMessages([...aiMessages, newMessage]);
-      setAiInput('');
-      
-      // Simulate AI response
-      setTimeout(() => {
-        const aiResponse = {
-          id: aiMessages.length + 2,
-          type: 'ai',
-          content: 'Thanks for your question! I\'m here to help with your fitness journey.'
-        };
-        setAiMessages(prev => [...prev, aiResponse]);
-      }, 1000);
-    }
-  };
-
   return (
     <div className="bg-[#121212] text-white font-sans w-full min-h-screen">
 
 
-      {/* Hero Section with Blurry Loading */}
-      <div className="bg-[#121212] w-full h-6"></div>
-<section className="relative h-[90vh] bg-cover bg-center overflow-hidden shadow-xl">
-        {/* Blurry Background Image (always visible) */}
-        <div 
-          className="absolute inset-0 bg-cover bg-center transition-all duration-2000 ease-in-out"
-          style={{ 
-            backgroundImage: `linear-gradient(90deg,rgba(18,18,18,0.85) 60%,rgba(98,224,161,0.12)), url(${heroImage})`,
-            filter: isImageLoaded ? 'blur(0px)' : 'blur(8px)',
-            transform: isImageLoaded ? 'scale(1)' : 'scale(1.1)'
-          }}
-        />
-        
-        {/* Clear Background Image (overlays when loaded) */}
-        <div 
-          className={`absolute inset-0 bg-cover bg-center transition-all duration-2000 ease-in-out ${
-            isImageLoaded ? 'opacity-100' : 'opacity-0'
-          }`}
-          style={{ 
-            backgroundImage: `linear-gradient(90deg,rgba(18,18,18,0.85) 60%,rgba(98,224,161,0.12)), url(${heroImage})`
-          }}
-        />
-        
-        <div className="absolute bottom-16 left-8 space-y-6 max-w-xl animate-fade-in-down">
-          <h1 className="text-5xl md:text-6xl font-extrabold text-white drop-shadow-lg leading-tight">Personalized fitness & nutrition</h1>
-          <p className="text-2xl font-semibold text-white drop-shadow-lg">
-            <span className="text-[#62E0A1]">FitLife</span> tailors your plan to your <span className="text-[#62E0A1]">unique goals.</span>
-          </p>
-          <Link to="/login" className="bg-gradient-to-r from-white to-[#62E0A1] text-black px-7 py-3 rounded-full font-bold inline-block hover:from-[#36CFFF] hover:to-[#F2B33D] hover:text-white transition-all duration-300 shadow-lg">Get My Plan</Link>
+      <main>
+      <section aria-labelledby="landing-title" className="border-b border-white/10 bg-[#171e1a]">
+        <div className="mx-auto grid max-w-7xl items-center gap-7 px-4 py-8 sm:px-8 lg:grid-cols-2 lg:gap-12 lg:py-16">
+          <div className="min-w-0">
+            <p className="mb-3 text-sm font-bold uppercase tracking-widest text-[#62E0A1]">Workout &amp; nutrition planner</p>
+            <h1 id="landing-title" className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl xl:text-6xl">
+              Workouts and meals that fit your goals.
+            </h1>
+            <p className="mt-4 max-w-md text-base leading-relaxed text-gray-300 sm:text-lg">
+              Build an AI workout plan, get meal ideas, and log what you eat in one place.
+            </p>
+            <Link to="/login" className="mt-5 inline-flex min-h-11 items-center gap-3 rounded-full bg-[#62E0A1] px-5 py-3 font-bold text-[#121212] hover:bg-[#8cf0ba] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#62E0A1]">
+              Sign in to build a plan <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          <img
+            src={heroImage}
+            alt="Person checking a phone beside a dumbbell after a workout"
+            width="1200"
+            height="675"
+            fetchPriority="high"
+            className="aspect-video w-full rounded-2xl border border-white/10 object-cover"
+          />
         </div>
       </section>
 
@@ -209,7 +131,7 @@ const HomePage = () => {
         }`}
       >
         <div className="hidden md:block absolute -top-8 -left-8 w-40 h-40 bg-[#62E0A1]/20 rounded-3xl blur-xl z-0"></div>
-        <div className="hidden md:block absolute -bottom-8 -right-8 w-40 h-40 bg-[#36CFFF]/20 rounded-3xl blur-xl z-0"></div>
+        <div className="hidden md:block absolute -bottom-8 right-0 w-40 h-40 bg-[#36CFFF]/20 rounded-3xl blur-xl z-0"></div>
         
         <div className="relative bg-[#1E1E1E] p-8 rounded-2xl text-center shadow-2xl border-2 border-[#62E0A1]/30 hover:scale-105 hover:shadow-2xl transition group overflow-hidden">
           <div className="absolute -top-6 -right-6 w-20 h-20 bg-[#62E0A1]/30 rounded-2xl blur-lg z-0"></div>
@@ -324,7 +246,7 @@ const HomePage = () => {
         }`}
       >
         <div className="absolute -top-8 -left-8 w-32 h-32 bg-[#36CFFF]/20 rounded-3xl blur-2xl z-0"></div>
-        <div className="absolute -bottom-8 -right-8 w-32 h-32 bg-[#62E0A1]/20 rounded-3xl blur-2xl z-0"></div>
+        <div className="absolute -bottom-8 right-0 w-32 h-32 bg-[#62E0A1]/20 rounded-3xl blur-2xl z-0"></div>
         <div className="flex-1 mb-8 md:mb-0 relative z-10">
           <h2 className="text-2xl md:text-3xl font-extrabold text-white mb-3 drop-shadow-lg">
             <span className="text-[#62E0A1]">Stay Consistent,</span> Stay Strong!
@@ -352,7 +274,7 @@ const HomePage = () => {
         }`}
       >
         <div className="absolute -top-8 -left-8 w-32 h-32 bg-[#62E0A1]/20 rounded-2xl blur-2xl z-0"></div>
-        <div className="absolute -bottom-8 -right-8 w-32 h-32 bg-[#F2B33D]/20 rounded-2xl blur-2xl z-0"></div>
+        <div className="absolute -bottom-8 right-0 w-32 h-32 bg-[#F2B33D]/20 rounded-2xl blur-2xl z-0"></div>
         <h2 className="text-2xl font-bold text-[#62E0A1] mb-6 text-center relative z-10">Your Progress At A Glance</h2>
         <div className="grid md:grid-cols-4 gap-8 text-center relative z-10">
           <div className="relative bg-[#181f1b] rounded-2xl shadow-lg p-4 border border-[#62E0A1]/30">
@@ -387,7 +309,7 @@ const HomePage = () => {
           visibleSections.has('wellness-tips') ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-20'
         }`}
       >
-        <div className="absolute -top-8 -right-8 w-32 h-32 bg-[#36CFFF]/20 rounded-2xl blur-2xl z-0"></div>
+        <div className="absolute -top-8 right-0 w-32 h-32 bg-[#36CFFF]/20 rounded-2xl blur-2xl z-0"></div>
         <div className="absolute -bottom-8 -left-8 w-32 h-32 bg-[#F2B33D]/20 rounded-2xl blur-2xl z-0"></div>
         <h2 className="text-2xl font-bold text-[#36CFFF] mb-6 text-center relative z-10">Today's Wellness Tip</h2>
         <div className="bg-[#181f1b] rounded-2xl shadow-lg p-8 flex flex-col md:flex-row items-center justify-between relative z-10">
@@ -402,6 +324,8 @@ const HomePage = () => {
           <img src="https://img.icons8.com/color/96/water-bottle.png" alt="Hydration" className="w-20 h-20 md:ml-8 mt-6 md:mt-0 drop-shadow-xl" />
         </div>
       </section>
+
+      </main>
 
       {/* Footer */}
       <footer className="grid md:grid-cols-4 gap-8 p-8 bg-gradient-to-br from-[#0a0a0a] to-[#1a1a1a] text-sm text-gray-400 mt-20 mb-12 rounded-3xl max-w-7xl mx-auto shadow-inner border border-[#2a2a2a]">
@@ -443,7 +367,7 @@ const HomePage = () => {
             <input 
               type="email" 
               placeholder="Your email" 
-              className="px-4 py-2 rounded-l-lg bg-[#1a1a1a] border border-[#2a2a2a] text-white focus:outline-none focus:ring-2 focus:ring-[#62E0A1] w-full"
+              className="px-4 py-2 rounded-l-lg bg-[#1a1a1a] border border-[#2a2a2a] text-white focus:outline-none focus:ring-2 focus:ring-[#62E0A1] w-full min-w-0"
             />
             <button className="bg-gradient-to-r from-[#36CFFF] to-[#62E0A1] text-black px-4 py-2 rounded-r-lg font-semibold hover:opacity-90 transition-opacity">
               <FaEnvelope className="w-4 h-4" />
@@ -477,68 +401,6 @@ const HomePage = () => {
           </div>
         </div>
       </footer>
-
-      {/* AI Assistant */}
-      <div 
-        className="fixed bottom-8 right-8 bg-[#1E1E1E] border-4 border-[#62E0A1] rounded-full shadow-xl w-16 h-16 flex items-center justify-center hover:shadow-2xl transition-all z-50 cursor-pointer group"
-        onClick={() => setIsAIOpen(!isAIOpen)}
-      >
-        <img 
-          src="https://img.icons8.com/fluency/96/chatbot.png" 
-          alt="AI Assistant Icon" 
-          className="w-10 h-10 animate-bounce-slow group-hover:scale-110 transition-transform duration-300" 
-        />
-      </div>
-
-      {/* AI Chat Box */}
-      {isAIOpen && (
-        <div className="fixed bottom-32 right-6 bg-[#1E1E1E]/95 backdrop-blur-md border border-[#2a2a2a] rounded-2xl shadow-2xl w-[430px] max-w-full min-h-[450px] p-5 animate-soft-open z-50 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <i className="fas fa-robot text-[#62E0A1] text-xl"></i>
-              <h3 className="text-lg font-semibold text-gray-300">FitLife AI Companion</h3>
-            </div>
-            <button 
-              onClick={() => setIsAIOpen(false)}
-              className="text-gray-400 hover:text-red-400 transition text-xl"
-            >
-              &times;
-            </button>
-          </div>
-          
-          <div className="flex-1 overflow-y-auto my-2 px-1" style={{ maxHeight: '270px' }}>
-            {aiMessages.map((message) => (
-              <div key={message.id} className={`flex gap-2 items-start mb-3 ${message.type === 'user' ? 'justify-end' : ''}`}>
-                {message.type === 'ai' && <i className="fas fa-robot text-[#62E0A1] text-lg mt-1"></i>}
-                <div className={`px-4 py-2 rounded-xl max-w-[80%] shadow ${
-                  message.type === 'user' 
-                    ? 'bg-[#62E0A1] text-black ml-auto' 
-                    : 'bg-[#222] text-[#62E0A1]'
-                }`}>
-                  {message.content}
-                </div>
-                {message.type === 'user' && <span className="text-2xl">🧑</span>}
-              </div>
-            ))}
-          </div>
-          
-          <form onSubmit={handleAISubmit} className="flex gap-2 pt-2 border-t border-[#2a2a2a] bg-transparent">
-            <input 
-              type="text" 
-              placeholder="Ask a question..." 
-              className="flex-1 px-4 py-2 rounded-lg bg-[#1a1a1a] border border-[#62E0A1] focus:outline-none text-white"
-              value={aiInput}
-              onChange={(e) => setAiInput(e.target.value)}
-            />
-            <button 
-              type="submit" 
-              className="bg-[#62E0A1] text-black px-4 py-2 rounded-lg font-semibold hover:bg-[#36CFFF] transition"
-            >
-              <i className="fas fa-paper-plane"></i>
-            </button>
-          </form>
-        </div>
-      )}
 
     </div>
   );
