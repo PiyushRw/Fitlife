@@ -86,7 +86,11 @@ async function fits(page, locator) {
           await page.goto(origin);
           await fits(page, page.getByRole('heading', {level: 1}));
           await page.getByRole('link', {name: 'Sign in to build a plan'}).press('Enter');
-          if (path === '/register') await page.getByRole('link', {name: 'Create an account', exact: true}).press('Enter');
+          await page.waitForURL(`${origin}/login`);
+          if (path === '/register') {
+            await page.getByRole('region', {name: 'Sign in to FitLife'})
+              .getByRole('link', {name: 'Create an account', exact: true}).press('Enter');
+          }
           if (path === '/register') await page.getByLabel('Name', {exact: true}).fill('Fixture Name');
           await page.getByLabel('Email', {exact: true}).fill(email);
           await page.getByLabel('Password', {exact: true}).fill(secret);
