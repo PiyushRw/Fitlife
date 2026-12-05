@@ -12,10 +12,13 @@ assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname));
 process.env.DATABASE_URL = url.href;
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'integration-fixture-signing-key-not-for-production';
+process.env.RATE_LIMIT_MAX_REQUESTS = '500'; // All scenarios share one loopback IP.
 const { closeDatabase, createDatabase, migrate } = await import('../postgres/database.js');
 const inspect = new pg.Pool({ connectionString: url.href });
 const emails = [];
 const exerciseNames = [];
+const publicFoodIds = [];
+const mealIds = [];
 const prefix = '/api/v1';
 let api;
 let migrated = false;
@@ -40,7 +43,9 @@ after(async () => {
   try {
     if (migrated) {
       await inspect.query('DELETE FROM fitlife.contact_messages WHERE email = ANY($1)', [emails]);
+      await inspect.query('DELETE FROM fitlife.meals WHERE id = ANY($1)', [mealIds]);
       await inspect.query('DELETE FROM fitlife.users WHERE email = ANY($1)', [emails]);
+      await inspect.query('DELETE FROM fitlife.food_items WHERE id = ANY($1)', [publicFoodIds]);
       await inspect.query('DELETE FROM fitlife.exercises WHERE name = ANY($1)', [exerciseNames]);
     }
   } finally {
@@ -291,13 +296,173 @@ test('browser-shaped AI workout saves the template and its catalog exercise toge
   assert.equal((await inspect.query('SELECT id FROM fitlife.exercises WHERE name = $1', [name])).rowCount, 1);
 });
 
-test('the PostgreSQL preview refuses production startup and does not mount Mongo workloads', async () => {
+const nutrition = `${prefix}/nutrition`;
+
+test('nutrition plans expose ordered meals only to owners and roll back unavailable references', async () => {
+  const { body: { data: owner } } = await register(credentials()).expect(201);
+  const { body: { data: other } } = await register(credentials()).expect(201);
+  const auth = bearer(owner.token);
+  const reader = bearer(other.token);
+  await api.get(`${nutrition}/latest-ai-plan`).set('Authorization', auth).expect(200)
+    .expect(({ body }) => assert.equal(body.data, null));
+  const draft = { title: `Fixture plan ${crypto.randomUUID()}`, goal: 'health', targetCalories: 2000 };
+  const { rows: [first, second, foreign] } = await inspect.query(`INSERT INTO fitlife.meals (user_id, name, type)
+    VALUES ($1, 'Fixture oats', 'breakfast'), ($1, 'Fixture toast', 'breakfast'), ($2, 'Other fixture', 'snack') RETURNING id`,
+  [owner.user.id, other.user.id]);
+  mealIds.push(first.id, second.id, foreign.id);
+  for (const unavailable of [foreign.id, crypto.randomUUID()]) {
+    await api.post(`${nutrition}/plans`).set('Authorization', auth)
+      .send({ ...draft, meals: [{ day: 1, meals: [first.id, unavailable] }] }).expect(400);
+  }
+  assert.equal((await inspect.query('SELECT id FROM fitlife.nutrition_plans WHERE user_id = $1', [owner.user.id])).rowCount, 0);
+  const { body: { data: privatePlan } } = await api.post(`${nutrition}/save-ai-plan`).set('Authorization', auth)
+    .send({ ...draft, title: 'AI fixture', isPublic: true }).expect(201);
+  await api.get(`${nutrition}/plans/${privatePlan._id}`).expect(404);
+  await api.get(`${nutrition}/plans/${privatePlan._id}`).set('Authorization', reader).expect(404);
+  await api.get(`${nutrition}/ai-plans`).set('Authorization', auth).expect(200)
+    .expect(({ body }) => assert.deepEqual(body.data.map(item => item._id), [privatePlan._id]));
+  const days = [{ day: 3, meals: [second.id, first.id, second.id] }, { day: 2, meals: [] }];
+  const { body: { data: plan } } = await api.post(`${nutrition}/plans`).set('Authorization', auth)
+    .send({ ...draft, isPublic: true, meals: days }).expect(201);
+  assert.deepEqual(plan.meals, days);
+  const path = `${nutrition}/plans/${plan._id}`;
+  await api.get(`${nutrition}/plans`).query({ search: draft.title.toUpperCase(), goal: 'health', page: 2, limit: 1 })
+    .expect(200).expect(({ body }) => assert.deepEqual([body.count, body.pagination.total], [0, 1]));
+  await api.get(`${nutrition}/plans`).query({ search: draft.title, goal: 'health' }).expect(200).expect(({ body }) => {
+    assert.deepEqual(body.data.map(item => item._id), [plan._id]);
+    assert.equal(Object.hasOwn(body.data[0], 'meals'), false);
+  });
+  for (const authorization of [undefined, reader]) {
+    const get = api.get(path);
+    await (authorization ? get.set('Authorization', authorization) : get).expect(200).expect(({ body }) => {
+      assert.equal(Object.hasOwn(body.data, 'meals'), false);
+      assert.deepEqual(body.data.createdBy, { _id: owner.user.id, firstName: 'Fixture', lastName: '' });
+    });
+  }
+  for (const route of [path, `${nutrition}/latest-ai-plan`]) {
+    await api.get(route).set('Authorization', auth).expect(200).expect(({ body }) => {
+      assert.deepEqual(body.data.meals.map(day => [day.day, day.meals.map(meal => meal.name)]),
+        [[3, ['Fixture toast', 'Fixture oats', 'Fixture toast']], [2, []]]);
+    });
+  }
+  await api.get(`${nutrition}/my-plans`).set('Authorization', reader).expect(200)
+    .expect(({ body }) => assert.equal(body.count, 0));
+  await api.get(`${nutrition}/plan-history`).set('Authorization', auth).query({ limit: 1 }).expect(200).expect(({ body }) => {
+    assert.equal(body.pagination.total, 2);
+    assert.deepEqual(body.data[0].meals, days);
+  });
+  await api.delete(path).set('Authorization', reader).expect(404);
+  await api.delete(path).set('Authorization', auth).expect(200);
+  await api.get(path).expect(404);
+  assert.equal((await inspect.query('SELECT 1 FROM fitlife.nutrition_plan_meals WHERE plan_id = $1', [plan._id])).rowCount, 0);
+});
+
+test('nutrition food catalog, analyzed foods and owned meal joins preserve visibility', async () => {
+  const { body: { data: owner } } = await register(credentials()).expect(201);
+  const { body: { data: other } } = await register(credentials()).expect(201);
+  const auth = bearer(owner.token);
+  const reader = bearer(other.token);
+  const marker = crypto.randomUUID();
+  const food = { name: `Fixture oats ${marker}`, category: 'grains', nutrients: { calories: 140 }, servingSize: { amount: 40, unit: 'g' } };
+  const { rows: [catalog] } = await inspect.query(`INSERT INTO fitlife.food_items (name, category, nutrients, serving_size)
+    VALUES ($1, $2, $3, $4) RETURNING id`, [food.name, food.category, food.nutrients, food.servingSize]);
+  publicFoodIds.push(catalog.id);
+  const { body: { data: custom } } = await api.post(`${nutrition}/foods`).set('Authorization', auth).send(food).expect(201);
+  assert.deepEqual([custom.createdBy, custom.isCustom, custom.nutrients.protein], [owner.user.id, true, 0]);
+  await api.get(`${nutrition}/foods`).query({ category: 'grains', search: marker }).expect(200)
+    .expect(({ body }) => assert.deepEqual(body.data.map(item => item._id), [catalog.id]));
+  await api.get(`${nutrition}/my-foods`).set('Authorization', reader).query({ search: marker }).expect(200)
+    .expect(({ body }) => assert.equal(body.count, 0));
+  const { rows: [meal] } = await inspect.query(`INSERT INTO fitlife.meals (user_id, name, type, details)
+    VALUES ($1, 'Fixture oats', 'breakfast', '{"notes":"quick fixture"}') RETURNING id`, [owner.user.id]);
+  mealIds.push(meal.id);
+  await inspect.query(`INSERT INTO fitlife.meal_foods (meal_id, position, food_id, quantity, unit)
+    VALUES ($1, 1, $2, 40, 'g'), ($1, 0, $3, 20, 'g')`, [meal.id, catalog.id, custom._id]);
+  await api.get(`${nutrition}/my-meals`).set('Authorization', auth).query({ type: 'breakfast', search: 'quick fixture' })
+    .expect(200).expect(({ body }) => {
+      assert.equal(body.count, 1);
+      assert.deepEqual(body.data[0].foods.map(entry => [entry.food._id, entry.quantity, entry.unit]),
+        [[custom._id, 20, 'g'], [catalog.id, 40, 'g']]);
+    });
+  await api.get(`${nutrition}/my-meals`).set('Authorization', reader).expect(200)
+    .expect(({ body }) => assert.equal(body.count, 0));
+  await api.post(`${nutrition}/plans`).set('Authorization', auth).send({ title: 'Fixture oat plan', goal: 'health',
+    targetCalories: 2000, meals: [{ day: 1, meals: [meal.id] }] }).expect(201);
+  await api.get(`${nutrition}/latest-ai-plan`).set('Authorization', auth).expect(200).expect(({ body }) => {
+    const [mine, shared] = body.data.meals[0].meals[0].foods.map(entry => entry.food);
+    assert.deepEqual([mine._id, mine.isCustom, shared._id, shared.isCustom], [custom._id, true, catalog.id, false]);
+  });
+
+  const { createPostgresApp } = await import('../postgres/app.js');
+  const client = request(createPostgresApp({ analyzeFood: async image => {
+    if (image === 'b2F0cw==') return { isFood: true, foodName: 'Fixture photo oats', category: 'grains', calories: 120, protein: 3, confidence: '95%' };
+    if (image === 'Ym9vaw==') return { isFood: false };
+    throw new Error('fixture provider unavailable');
+  } }));
+  const analysis = `${nutrition}/analyze-food`;
+  await client.post(analysis).set('Authorization', auth).send({}).expect(400);
+  await client.post(analysis).set('Authorization', auth).send({ imageBase64: 'Ym9vaw==' }).expect(400);
+  await client.post(analysis).set('Authorization', auth).send({ imageBase64: 'cmljZQ==' }).expect(502)
+    .expect({ success: false, error: 'Failed to analyze food image' });
+  await client.post(analysis).set('Authorization', auth).send({ imageBase64: 'b2F0cw==' }).expect(201)
+    .expect(({ body }) => {
+      assert.equal(body.data.analysis.isFood, true);
+      assert.equal(body.data.foodItem.nutrients.calories, 120);
+      assert.ok(body.data.foodItem.id);
+    });
+  await api.get(`${nutrition}/my-foods`).set('Authorization', auth).query({ category: 'grains' }).expect(200)
+    .expect(({ body }) => assert.deepEqual(body.data.map(item => item.name), ['Fixture photo oats', food.name]));
+  await api.get(`${nutrition}/foods`).query({ search: 'Fixture photo oats' }).expect(200)
+    .expect(({ body }) => assert.equal(body.count, 0));
+});
+
+test('concurrent nutrition logging and partial targets create one complete daily intake', async () => {
+  const { body: { data: owner } } = await register(credentials()).expect(201);
+  const { body: { data: other } } = await register(credentials()).expect(201);
+  const auth = bearer(owner.token);
+  const path = `${nutrition}/daily-intake`;
+  const today = `${path}/today`;
+  await api.get(today).expect(401);
+  await api.get(today).set('Authorization', auth).expect(200).expect(({ body }) => {
+    assert.deepEqual(body.data.targetNutrients, { calories: 2000, protein: 150, carbohydrates: 250, fats: 65 });
+    assert.deepEqual(body.data.consumedFoods, []);
+  });
+  const add = (foodName, nutrients) => api.post(`${path}/add-food`).set('Authorization', auth).send({ foodName, nutrients });
+  const targets = nutrients => api.put(`${path}/targets`).set('Authorization', auth).send(nutrients);
+  await add('Oats', { calories: -1 }).expect(400);
+  await targets({ protein: 0 }).expect(400);
+  assert.equal((await inspect.query('SELECT 1 FROM fitlife.daily_intakes WHERE user_id = $1', [owner.user.id])).rowCount, 0);
+  const logs = Array.from({ length: 8 }, (_, index) => add(`Fixture snack ${index}`, { calories: 50, protein: 2, fiber: 1 }).expect(200));
+  const [logged] = await Promise.all([...logs, targets({ protein: 80 }).expect(200), targets({ calories: 1000 }).expect(200)]);
+  assert.ok(logged.body.data.dailyIntake.progress);
+  await api.get(today).set('Authorization', auth).expect(200).expect(({ body }) => {
+    const { totalNutrients, targetNutrients, remaining, progress, consumedFoods } = body.data;
+    assert.deepEqual(totalNutrients, { calories: 400, protein: 16, carbohydrates: 0, fats: 0, fiber: 8, sugar: 0, sodium: 0 });
+    assert.deepEqual(targetNutrients, { calories: 1000, protein: 80, carbohydrates: 250, fats: 65 });
+    assert.equal(progress.calories, 40);
+    assert.equal(remaining.protein, 64);
+    assert.equal(new Set(consumedFoods.map(item => item._id)).size, 8);
+    assert.equal(new Set(consumedFoods.map(item => item.foodName)).size, 8);
+    assert.ok(consumedFoods.every(item => item.mealType === 'snack' && Number.isFinite(Date.parse(item.consumedAt))));
+  });
+  const { rows } = await inspect.query(`SELECT jsonb_array_length(consumed_foods) AS logs
+    FROM fitlife.daily_intakes WHERE user_id = $1`, [owner.user.id]);
+  assert.deepEqual(rows, [{ logs: 8 }]);
+  await api.get(today).set('Authorization', bearer(other.token)).expect(200).expect(({ body }) => {
+    assert.equal(body.data.totalNutrients.calories, 0);
+    assert.deepEqual(body.data.consumedFoods, []);
+  });
+  await api.put(`${path}/targets`).set('Authorization', bearer(other.token)).send({ fats: 45 }).expect(200)
+    .expect(({ body }) => assert.deepEqual(body.data.targetNutrients, { calories: 2000, protein: 150, carbohydrates: 250, fats: 45 }));
+});
+
+test('the PostgreSQL preview refuses production startup and does not mount remaining Mongo workloads', async () => {
   const production = spawnSync(process.execPath, ['server-postgres.js'], {
     cwd: new URL('../', import.meta.url), env: { ...process.env, NODE_ENV: 'production' }, encoding: 'utf8',
   });
   assert.equal(production.status, 1);
   assert.match(production.stderr, /preview is disabled outside local development and tests/);
-  for (const workload of ['nutrition/plans', 'ai-assistant/chat-history', 'testimonials']) {
+  for (const workload of ['ai-assistant/chat-history', 'testimonials']) {
     await api.get(`${prefix}/${workload}`).expect(404);
   }
   await api.post(`${prefix}/fitness-advice/advice`).expect(404);
