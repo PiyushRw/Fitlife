@@ -85,12 +85,11 @@ const Register = () => {
       }
     } catch (err) {
       // Error is already handled in the AuthContext
-      console.error('Registration error:', err);
       // Use the error from auth context if available
       if (authError) {
         setError(authError);
       } else {
-        setError('An unexpected error occurred. Please try again.');
+        setError(err.message || 'An unexpected error occurred. Please try again.');
       }
     }
   };

@@ -36,30 +36,31 @@ const FaqPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#121212] text-white p-6">
-      <div className="max-w-3xl mx-auto py-12">
-        <h1 className="text-3xl font-bold text-[#62E0A1] mb-12 text-center">Frequently Asked Questions</h1>
+    <main className="journal-wrap journal-page journal-reading">
+      <div className="max-w-3xl mx-auto">
+        <header className="journal-page-title"><h1>Frequently Asked Questions</h1></header>
         
         <div className="space-y-4">
           {faqs.map((faq, index) => (
             <div 
               key={index} 
-              className="bg-[#1E1E1E] rounded-lg overflow-hidden transition-all duration-300"
+              className="bg-[var(--journal-panel)] rounded-lg transition-all duration-300"
             >
               <button
-                className={`w-full px-6 py-4 text-left flex justify-between items-center ${openIndex === index ? 'bg-[#2A2A2A]' : ''}`}
+                className={`w-full px-4 py-4 text-left gap-3 flex justify-between items-center ${openIndex === index ? 'bg-[var(--journal-raised)]' : ''}`}
                 onClick={() => toggleFaq(index)}
+                aria-expanded={openIndex === index}
               >
                 <span className="font-medium text-lg">{faq.question}</span>
-                <span className="text-[#62E0A1] text-2xl">
+                <span className="text-[var(--journal-accent)] text-2xl">
                   {openIndex === index ? '−' : '+'}
                 </span>
               </button>
               
               <div 
-                className={`px-6 overflow-hidden transition-all duration-300 ${openIndex === index ? 'max-h-48 pb-6' : 'max-h-0'}`}
+                className="px-4 pb-4" hidden={openIndex !== index}
               >
-                <p className="text-gray-300">{faq.answer}</p>
+                <p className="text-[var(--journal-muted)]">{faq.answer}</p>
               </div>
             </div>
           ))}
@@ -67,10 +68,10 @@ const FaqPage = () => {
 
         <div className="mt-16 text-center">
           <h2 className="text-2xl font-semibold text-white mb-4">Still have questions?</h2>
-          <p className="text-gray-300 mb-6">Our support team is here to help you with any questions.</p>
+          <p className="text-[var(--journal-muted)] mb-6">Our support team is here to help you with any questions.</p>
           <Link 
             to="/contact" 
-            className="inline-block bg-[#62E0A1] hover:bg-[#36CFFF] text-black font-semibold px-6 py-3 rounded-full transition-colors"
+            className="inline-block bg-[var(--journal-accent)] hover:bg-[var(--journal-hover)] text-black font-semibold px-6 py-3 rounded-full transition-colors"
           >
             Contact Support
           </Link>
@@ -79,13 +80,13 @@ const FaqPage = () => {
         <div className="mt-12 text-center">
           <Link 
             to="/" 
-            className="inline-flex items-center text-[#62E0A1] hover:text-[#36CFFF] transition-colors"
+            className="inline-flex items-center text-[var(--journal-accent)] hover:text-[var(--journal-accent)] transition-colors"
           >
             ← Back to Home
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

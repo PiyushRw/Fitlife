@@ -42,9 +42,6 @@ class ApiService {
               (baseUrl.startsWith('http') ? `${baseUrl}/${cleanEndpoint}` : 
               `https://${baseUrl}/${cleanEndpoint}`);
     
-    // Log the full request URL (without credentials)
-    console.log('🌐 Making request to:', url.replace(/\/api\/v1\/auth\/login.*$/, '/api/v1/auth/login'));
-    
     // Set default headers
     const headers = {
       'Content-Type': 'application/json',
@@ -52,12 +49,6 @@ class ApiService {
       ...(options.headers || {})
     };
     
-    // Log the request details
-    console.log(`🌐 ${options.method || 'GET'} ${url}`, {
-      headers: { ...headers, ...(headers.Authorization ? { Authorization: 'Bearer [REDACTED]' } : {}) },
-      hasBody: !!options.body
-    });
-
     // Add authorization header if token exists and endpoint is not login or register
     const token = this.getToken();
     if (token && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/register')) {
@@ -80,26 +71,6 @@ class ApiService {
 
     try {
       const response = await fetch(url, requestOptions);
-      
-      // Log response details
-      console.log(`🔄 Response for ${requestOptions.method || 'GET'} ${url}`, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: Object.fromEntries([...response.headers.entries()])
-      });
-      
-      // Clone the response for logging
-      const responseClone = response.clone();
-      let responseBody = '';
-      try {
-        responseBody = await responseClone.text();
-        console.log('📥 Response body:', responseBody);
-        if (responseBody) {
-          console.log('📝 Parsed JSON:', JSON.parse(responseBody));
-        }
-      } catch {
-        console.log('📥 Non-JSON response:', responseBody);
-      }
       
       // Handle 204 No Content responses
       if (response.status === 204) {
@@ -139,18 +110,6 @@ class ApiService {
 
       return data;
     } catch (error) {
-      const errorDetails = {
-        message: error.message,
-        name: error.name,
-        status: error.status,
-        url,
-        method: requestOptions.method,
-        requestHeaders: { ...requestOptions.headers },
-        errorData: error.data || error.response?.data
-      };
-      
-      console.error('❌ API request failed:', errorDetails);
-      
       // Handle network errors
       if (error instanceof TypeError) {
         if (error.message.includes('Failed to fetch')) {
@@ -195,41 +154,12 @@ class ApiService {
 
   // Login user
   static async login(credentials) {
-    console.log('🔑 Attempting login with credentials:', { 
-      email: credentials.email, 
-      hasPassword: !!credentials.password 
+    const data = await this.makeRequest('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(credentials),
     });
-    
-    try {
-      const data = await this.makeRequest('/api/v1/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify(credentials),
-      });
-
-      console.log('✅ Login response:', { 
-        hasToken: !!data.data?.token,
-        user: data.data?.user ? 'User data received' : 'No user data'
-      });
-
-      // Store the token if login is successful
-      if (data.data?.token) {
-        this.setToken(data.data.token);
-        console.log('🔐 Token stored in localStorage');
-      }
-
-      return data;
-    } catch (error) {
-      console.error('❌ Login failed:', {
-        message: error.message,
-        status: error.status,
-        response: error.data
-      });
-      throw error;
-    }
+    if (data.data?.token) this.setToken(data.data.token);
+    return data;
   }
 
   // Register user

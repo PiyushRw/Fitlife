@@ -24,16 +24,16 @@ const SignOut = () => {
   };
 
   return (
-    <div className="bg-[#121212] text-white min-h-screen flex items-center justify-center px-4">
-      <div className="bg-[#1E1E1E] p-8 rounded-2xl shadow-lg max-w-md w-full text-center">
-        <h1 className="text-xl sm:text-2xl font-bold mb-4 text-[#62E0A1]">Are you sure you want to sign out?</h1>
-        <p className="text-sm text-gray-400 mb-6">You'll be logged out and redirected to the login page.</p>
+    <main className="journal-wrap journal-page journal-flow">
+      <div className="journal-panel space-y-4">
+        <header className="journal-page-title"><h1>Sign out?</h1></header>
+        <p className="text-sm text-[var(--journal-muted)] mb-6">You'll be logged out and redirected to the login page.</p>
 
         <div className="flex justify-center gap-4">
           <button 
             onClick={handleSignOut} 
             disabled={isLoggingOut}
-            className="bg-[#62E0A1] text-black px-5 py-2 rounded-full font-semibold hover:scale-105 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className="bg-[var(--journal-accent)] text-black px-5 py-2 rounded-full font-semibold hover:scale-105 transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoggingOut ? 'Signing Out...' : 'Yes, Sign Out'}
           </button>
@@ -45,7 +45,7 @@ const SignOut = () => {
           </button>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

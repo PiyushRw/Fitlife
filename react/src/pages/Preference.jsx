@@ -313,40 +313,33 @@ const Preference = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--journal-bg)] flex items-center justify-center">
         <Spinner size="large" />
       </div>
     );
   }
 
   return (
-  <div className="min-h-screen bg-[#0a0a0a] text-white pt-4">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      {/* Header with reduced padding */}
-      <header className="mb-4">
-        <div className="h-4"></div> {/* Reduced height spacer */}
-      </header>
-
-      {/* Main Content */}
+  <div className="journal-wrap journal-page journal-app">
       <main className="pb-16">
         <div className="max-w-4xl mx-auto">
           <div className="w-full">
             <form onSubmit={handleSubmit}>
               {/* Header */}
-              <div className="mb-12 text-center">
-                <h1 className="text-4xl font-bold text-[#62E0A1] mb-3">Preferences</h1>
-                <p className="text-gray-400 text-lg">Customize your fitness journey and app experience</p>
+              <div className="journal-page-title">
+                <h1>Preferences</h1>
+                <p className="text-[var(--journal-muted)] text-lg">Customize your fitness journey and app experience</p>
               </div>
 
               {/* Profile Card: Photo + Personal Info (Modern Layout) */}
-              <div className="bg-[#121212] p-8 rounded-2xl mb-10 shadow-lg border border-gray-800 ml-0">
+              <div className="journal-panel">
                 <div className="flex flex-col md:flex-row gap-8 w-full">
                   {/* Left: Profile Photo */}
                   <div className="flex flex-col items-center w-full md:w-1/4 gap-4">
                     {(formData.profilePicture || profilePhoto) ? (
-                      <img src={formData.profilePicture || profilePhoto} alt="Profile" className="w-28 h-28 rounded-full border-4 border-[#62E0A1] object-cover shadow-xl border border-white" />
+                      <img src={formData.profilePicture || profilePhoto} alt="Profile" className="w-28 h-28 rounded-full border-4 border-[var(--journal-accent)] object-cover shadow-xl border border-white" />
                     ) : (
-                      <div className="w-28 h-28 rounded-full border-4 border-[#62E0A1] shadow-xl border border-white bg-gradient-to-br from-[#36CFFF] to-[#62E0A1] flex items-center justify-center">
+                      <div className="bg-[var(--journal-raised)] w-28 h-28 rounded-full border-4 border-[var(--journal-accent)] shadow-xl border border-white flex items-center justify-center">
                         <span className="text-white font-bold text-3xl">
                           {getAvatarInitials(currentUserName || profileData?.firstName || profileData?.fullName || formData.name || 'U')}
                         </span>
@@ -360,10 +353,10 @@ const Preference = () => {
                         className="hidden"
                         id="profile-photo-input"
                       />
-                      <label htmlFor="profile-photo-input" className="text-sm bg-gradient-to-r from-[#62E0A1] to-[#36CFFF] text-black font-semibold py-2 px-4 rounded-full cursor-pointer inline-block text-center transition-all hover:scale-105">
+                      <label htmlFor="profile-photo-input" className="bg-[var(--journal-accent)] text-sm text-[var(--journal-accent-ink)] font-semibold py-2 px-4 rounded-full cursor-pointer inline-block text-center transition-all hover:scale-105 hover:bg-[var(--journal-hover)]">
                         Change Photo
                       </label>
-                      <p className="text-xs text-gray-400 mt-2">Update your profile picture</p>
+                      <p className="text-xs text-[var(--journal-muted)] mt-2">Update your profile picture</p>
                     </div>
                   </div>
 
@@ -371,7 +364,7 @@ const Preference = () => {
                   <div className="w-full md:w-3/4 grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Name */}
                     <div className="space-y-1">
-                      <label className="block text-sm font-semibold text-gray-300 text-left">Name</label>
+                      <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Name</label>
                       <input 
                         type="text" 
                         name="name"
@@ -383,14 +376,14 @@ const Preference = () => {
 
                     {/* Age Range */}
                     <div className="space-y-1">
-                      <label className="block text-sm font-semibold text-gray-300 text-left">Age Range</label>
+                      <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Age Range</label>
                       <Listbox value={formData.age} onChange={value => setFormData(prev => ({ ...prev, age: value }))}>
                         <div className="relative border border-white rounded-lg">
                           <Listbox.Button className="fitlife-input w-full border border-white text-left cursor-pointer flex justify-between items-center rounded-lg p-4 text-white">
                             <span>{formData.age || 'Select age range'}</span>
-                            <span className="text-gray-400">⌄</span>
+                            <span className="text-[var(--journal-muted)]">⌄</span>
                           </Listbox.Button>
-                          <Listbox.Options className="absolute top-full left-0 right-0 bg-[#1A1A1A] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
+                          <Listbox.Options className="absolute top-full left-0 right-0 bg-[var(--journal-raised)] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
                             {['Under 18', '18–30', '31–45', '46–60', '60+'].map((age) => (
                               <Listbox.Option
                                 key={age}
@@ -409,7 +402,7 @@ const Preference = () => {
 
                     {/* Weight */}
                     <div className="space-y-1">
-                      <label className="block text-sm font-semibold text-gray-300 text-left">Weight (kg)</label>
+                      <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Weight (kg)</label>
                       <input 
                         type="number" 
                         name="weight"
@@ -421,7 +414,7 @@ const Preference = () => {
 
                     {/* Height */}
                     <div className="space-y-1">
-                      <label className="block text-sm font-semibold text-gray-300 text-left">Height (cm)</label>
+                      <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Height (cm)</label>
                       <input 
                         type="number" 
                         name="height"
@@ -435,17 +428,17 @@ const Preference = () => {
               </div>
 
               {/* Fitness Goals Section */}
-              <div className="bg-[#121212] p-8 rounded-2xl shadow-lg border border-gray-800">
+              <div className="bg-[var(--journal-bg)] p-8 rounded-2xl shadow-lg border border-[var(--journal-line)]">
                 <div className="flex items-center mb-8">
-                  <div className="bg-gradient-to-r from-[#36CFFF] to-[#62E0A1] text-black rounded-full w-10 h-10 flex items-center justify-center mr-4 shadow-lg">
+                  <div className="bg-[var(--journal-accent)] text-[var(--journal-accent-ink)] rounded-full w-10 h-10 flex items-center justify-center mr-4 shadow-lg hover:bg-[var(--journal-hover)]">
                     <i className="fas fa-bullseye text-lg"></i>
                   </div>
-                  <h2 className="text-2xl font-semibold text-[#36CFFF]">Fitness Goals</h2>
+                  <h2 className="text-2xl font-semibold text-[var(--journal-accent)]">Fitness Goals</h2>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {/* Primary Goal */}
                   <div className="space-y-3">
-                    <label className="block text-sm font-semibold text-gray-300 text-left">Primary Goal</label>
+                    <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Primary Goal</label>
                     <div className="relative border border-white rounded-lg">
                       <button 
                         type="button" 
@@ -453,14 +446,14 @@ const Preference = () => {
                         onClick={() => handleDropdownToggle('goal')}
                       >
                         <span>{formData.goal || 'Select goal'}</span>
-                        <span className="text-gray-400">⌄</span>
+                        <span className="text-[var(--journal-muted)]">⌄</span>
                       </button>
                       {dropdownOpen.goal && (
-                        <div className="absolute top-full left-0 right-0 bg-[#1A1A1A] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
+                        <div className="absolute top-full left-0 right-0 bg-[var(--journal-raised)] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
                           {['Lose weight', 'Gain muscle', 'Improve flexibility', 'Stay active', 'Build strength', 'Improve endurance', 'Maintain fitness', 'Rehabilitation'].map((goal) => (
                             <div 
                               key={goal}
-                              className="p-3 cursor-pointer bg-[#1A1A1A] text-white hover:bg-[#2a2a2a] rounded-lg m-1 text-sm border-none"
+                              className="p-3 cursor-pointer bg-[var(--journal-raised)] text-white hover:bg-[var(--journal-raised)] rounded-lg m-1 text-sm border-none"
                               onClick={() => handleDropdownSelect('goal', goal)}
                             >
                               {goal}
@@ -473,7 +466,7 @@ const Preference = () => {
                   
                   {/* Workout Type */}
                   <div className="space-y-3">
-                    <label className="block text-sm font-semibold text-gray-300 text-left">Workout Type</label>
+                    <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Workout Type</label>
                     <div className="relative border border-white rounded-lg">
                       <button 
                         type="button" 
@@ -481,14 +474,14 @@ const Preference = () => {
                         onClick={() => handleDropdownToggle('workout')}
                       >
                         <span>{formData.workout || 'Select workout type'}</span>
-                        <span className="text-gray-400">⌄</span>
+                        <span className="text-[var(--journal-muted)]">⌄</span>
                       </button>
                       {dropdownOpen.workout && (
-                        <div className="absolute top-full left-0 right-0 bg-[#1A1A1A] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
+                        <div className="absolute top-full left-0 right-0 bg-[var(--journal-raised)] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
                           {['Calisthenics', 'Yoga', 'Weight training', 'Mixed', 'Cardio', 'HIIT', 'Pilates', 'CrossFit', 'Swimming', 'Running'].map((workout) => (
                             <div 
                               key={workout}
-                              className="p-3 cursor-pointer bg-[#1A1A1A] text-white hover:bg-[#2a2a2a] rounded-lg m-1 text-sm border-none"
+                              className="p-3 cursor-pointer bg-[var(--journal-raised)] text-white hover:bg-[var(--journal-raised)] rounded-lg m-1 text-sm border-none"
                               onClick={() => handleDropdownSelect('workout', workout)}
                             >
                               {workout}
@@ -501,7 +494,7 @@ const Preference = () => {
 
                   {/* Experience Level */}
                   <div className="space-y-3">
-                    <label className="block text-sm font-semibold text-gray-300 text-left">Experience Level</label>
+                    <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Experience Level</label>
                     <div className="relative border border-white rounded-lg">
                       <button 
                         type="button" 
@@ -509,14 +502,14 @@ const Preference = () => {
                         onClick={() => handleDropdownToggle('experienceLevel')}
                       >
                         <span>{formData.experienceLevel || 'Select experience level'}</span>
-                        <span className="text-gray-400">⌄</span>
+                        <span className="text-[var(--journal-muted)]">⌄</span>
                       </button>
                       {dropdownOpen.experienceLevel && (
-                        <div className="absolute top-full left-0 right-0 bg-[#1A1A1A] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
+                        <div className="absolute top-full left-0 right-0 bg-[var(--journal-raised)] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
                           {['Beginner', 'Intermediate', 'Advanced', 'Expert'].map((level) => (
                             <div 
                               key={level}
-                              className="p-3 cursor-pointer bg-[#1A1A1A] text-white hover:bg-[#2a2a2a] rounded-lg m-1 text-sm border-none"
+                              className="p-3 cursor-pointer bg-[var(--journal-raised)] text-white hover:bg-[var(--journal-raised)] rounded-lg m-1 text-sm border-none"
                               onClick={() => handleDropdownSelect('experienceLevel', level)}
                             >
                               {level}
@@ -530,17 +523,17 @@ const Preference = () => {
               </div>
 
               {/* Health & Nutrition Section */}
-              <div className="bg-[#121212] p-8 rounded-2xl shadow-lg border border-gray-800 mt-8">
+              <div className="bg-[var(--journal-bg)] p-8 rounded-2xl shadow-lg border border-[var(--journal-line)] mt-8">
                 <div className="flex items-center mb-8">
-                  <div className="bg-gradient-to-r from-[#F2B33D] to-[#FF6B35] text-black rounded-full w-10 h-10 flex items-center justify-center mr-4 shadow-lg">
+                  <div className="bg-[var(--journal-accent)] text-[var(--journal-accent-ink)] rounded-full w-10 h-10 flex items-center justify-center mr-4 shadow-lg hover:bg-[var(--journal-hover)]">
                     <i className="fas fa-heartbeat text-lg"></i>
                   </div>
-                  <h2 className="text-2xl font-semibold text-[#F2B33D]">Health & Nutrition</h2>
+                  <h2 className="text-2xl font-semibold text-[var(--journal-accent)]">Health & Nutrition</h2>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {/* Dietary Preferences */}
                   <div className="space-y-3">
-                    <label className="block text-sm font-semibold text-gray-300 text-left">Dietary Preferences</label>
+                    <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Dietary Preferences</label>
                     <div className="relative border border-white rounded-lg">
                       <button 
                         type="button" 
@@ -548,14 +541,14 @@ const Preference = () => {
                         onClick={() => handleDropdownToggle('diet')}
                       >
                         <span>{formData.diet || 'Select dietary preference'}</span>
-                        <span className="text-gray-400">⌄</span>
+                        <span className="text-[var(--journal-muted)]">⌄</span>
                       </button>
                       {dropdownOpen.diet && (
-                        <div className="absolute top-full left-0 right-0 bg-[#1A1A1A] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
+                        <div className="absolute top-full left-0 right-0 bg-[var(--journal-raised)] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
                           {['None', 'Vegetarian', 'Vegan', 'Gluten-free', 'Dairy-free', 'Low-carb', 'Keto', 'Paleo', 'Mediterranean', 'Other'].map((diet) => (
                             <div 
                               key={diet}
-                              className="p-3 cursor-pointer bg-[#1A1A1A] text-white hover:bg-[#2a2a2a] rounded-lg m-1 text-sm border-none"
+                              className="p-3 cursor-pointer bg-[var(--journal-raised)] text-white hover:bg-[var(--journal-raised)] rounded-lg m-1 text-sm border-none"
                               onClick={() => handleDropdownSelect('diet', diet)}
                             >
                               {diet}
@@ -568,7 +561,7 @@ const Preference = () => {
                   
                   {/* Health Focus */}
                   <div className="space-y-3">
-                    <label className="block text-sm font-semibold text-gray-300 text-left">Health Focus</label>
+                    <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Health Focus</label>
                     <div className="relative border border-white rounded-lg">
                       <button 
                         type="button" 
@@ -576,14 +569,14 @@ const Preference = () => {
                         onClick={() => handleDropdownToggle('healthFocus')}
                       >
                         <span>{formData.healthFocus || 'Select health focus'}</span>
-                        <span className="text-gray-400">⌄</span>
+                        <span className="text-[var(--journal-muted)]">⌄</span>
                       </button>
                       {dropdownOpen.healthFocus && (
-                        <div className="absolute top-full left-0 right-0 bg-[#1A1A1A] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
+                        <div className="absolute top-full left-0 right-0 bg-[var(--journal-raised)] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
                           {['Bone strength', 'Eye health', 'Joint mobility', 'Cholesterol/Blood pressure', 'Diabetes', 'Heart health', 'Mental health', 'Other'].map((focus) => (
                             <div 
                               key={focus}
-                              className="p-3 cursor-pointer bg-[#1A1A1A] text-white hover:bg-[#2a2a2a] rounded-lg m-1 text-sm border-none"
+                              className="p-3 cursor-pointer bg-[var(--journal-raised)] text-white hover:bg-[var(--journal-raised)] rounded-lg m-1 text-sm border-none"
                               onClick={() => handleDropdownSelect('healthFocus', focus)}
                             >
                               {focus}
@@ -598,7 +591,7 @@ const Preference = () => {
                           value={formData.otherHealthFocus}
                           onChange={handleInputChange}
                           placeholder="Please specify..." 
-                          className="w-full bg-[#1A1A1A] rounded-lg p-4 text-white border border-white focus:outline-none focus:ring-2 focus:ring-[#62E0A1] focus:ring-2 focus:ring-[#62E0A1]/20 text-sm p-3 transition-all mt-2"
+                          className="w-full bg-[var(--journal-raised)] rounded-lg p-4 text-white border border-white focus:outline-none focus:ring-2 focus:ring-[var(--journal-accent)] focus:ring-[var(--journal-accent)]/20 text-sm p-3 transition-all mt-2"
                         />
                       )}
                     </div>
@@ -606,7 +599,7 @@ const Preference = () => {
 
                   {/* Preferred Workout Time */}
                   <div className="space-y-3">
-                    <label className="block text-sm font-semibold text-gray-300 text-left">Preferred Time</label>
+                    <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Preferred Time</label>
                     <div className="relative border border-white rounded-lg">
                       <button 
                         type="button" 
@@ -614,14 +607,14 @@ const Preference = () => {
                         onClick={() => handleDropdownToggle('preferredTime')}
                       >
                         <span>{formData.preferredTime || 'Select preferred time'}</span>
-                        <span className="text-gray-400">⌄</span>
+                        <span className="text-[var(--journal-muted)]">⌄</span>
                       </button>
                       {dropdownOpen.preferredTime && (
-                        <div className="absolute top-full left-0 right-0 bg-[#1A1A1A] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
+                        <div className="absolute top-full left-0 right-0 bg-[var(--journal-raised)] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
                           {['Early morning', 'Morning', 'Afternoon', 'Evening', 'Late night', 'Flexible'].map((time) => (
                             <div 
                               key={time}
-                              className="p-3 cursor-pointer bg-[#1A1A1A] text-white hover:bg-[#2a2a2a] rounded-lg m-1 text-sm border-none"
+                              className="p-3 cursor-pointer bg-[var(--journal-raised)] text-white hover:bg-[var(--journal-raised)] rounded-lg m-1 text-sm border-none"
                               onClick={() => handleDropdownSelect('preferredTime', time)}
                             >
                               {time}
@@ -634,7 +627,7 @@ const Preference = () => {
 
                   {/* Stress Level */}
                   <div className="space-y-3">
-                    <label className="block text-sm font-semibold text-gray-300 text-left">Stress Level</label>
+                    <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Stress Level</label>
                     <div className="relative border border-white rounded-lg">
                       <button 
                         type="button" 
@@ -642,14 +635,14 @@ const Preference = () => {
                         onClick={() => handleDropdownToggle('stressLevel')}
                       >
                         <span>{formData.stressLevel || 'Select stress level'}</span>
-                        <span className="text-gray-400">⌄</span>
+                        <span className="text-[var(--journal-muted)]">⌄</span>
                       </button>
                       {dropdownOpen.stressLevel && (
-                        <div className="absolute top-full left-0 right-0 bg-[#1A1A1A] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
+                        <div className="absolute top-full left-0 right-0 bg-[var(--journal-raised)] border border-white rounded-lg mt-1 max-h-48 overflow-y-auto z-50">
                           {['Low', 'Moderate', 'High', 'Very high', 'Managing well'].map((level) => (
                             <div 
                               key={level}
-                              className="p-3 cursor-pointer bg-[#1A1A1A] text-white hover:bg-[#2a2a2a] rounded-lg m-1 text-sm border-none"
+                              className="p-3 cursor-pointer bg-[var(--journal-raised)] text-white hover:bg-[var(--journal-raised)] rounded-lg m-1 text-sm border-none"
                               onClick={() => handleDropdownSelect('stressLevel', level)}
                             >
                               {level}
@@ -665,7 +658,7 @@ const Preference = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
                   {/* Health Concerns */}
                   <div className="space-y-3">
-                    <label className="block text-sm font-semibold text-gray-300 text-left">Health Concerns</label>
+                    <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Health Concerns</label>
                     <input 
                       type="text" 
                       name="concerns"
@@ -678,7 +671,7 @@ const Preference = () => {
 
                   {/* Allergies */}
                   <div className="space-y-3">
-                    <label className="block text-sm font-semibold text-gray-300 text-left">Allergies</label>
+                    <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Allergies</label>
                     <input 
                       type="text" 
                       name="allergies"
@@ -692,17 +685,17 @@ const Preference = () => {
               </div>
 
 {/* App Settings Section */}
-              <div className="bg-[#121212] p-8 rounded-2xl shadow-lg border border-gray-800 mt-8">
+              <div className="bg-[var(--journal-bg)] p-8 rounded-2xl shadow-lg border border-[var(--journal-line)] mt-8">
                 <div className="flex items-center mb-6">
-                  <div className="bg-gradient-to-r from-[#62E0A1] to-[#36CFFF] text-black rounded-full w-10 h-10 flex items-center justify-center mr-4 shadow-lg">
+                  <div className="bg-[var(--journal-accent)] text-[var(--journal-accent-ink)] rounded-full w-10 h-10 flex items-center justify-center mr-4 shadow-lg hover:bg-[var(--journal-hover)]">
                     <i className="fas fa-cog text-lg"></i>
                   </div>
-                  <h2 className="text-2xl font-semibold text-[#62E0A1]">App Settings</h2>
+                  <h2 className="text-2xl font-semibold text-[var(--journal-accent)]">App Settings</h2>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Reminders Toggle */}
                   <div className="space-y-2">
-                    <label className="block text-sm font-semibold text-gray-300 text-left">Workout Reminders</label>
+                    <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Workout Reminders</label>
                     <div className="flex items-center space-x-3">
                       <label className="flex items-center cursor-pointer">
                         <input 
@@ -711,17 +704,17 @@ const Preference = () => {
                           onChange={(e) => setFormData(prev => ({...prev, reminders: e.target.checked}))}
                           className="sr-only"
                         />
-                        <div className={`w-10 h-6 rounded-full transition-colors ${formData.reminders ? 'bg-[#62E0A1]' : 'bg-gray-600'}`}> 
+                        <div className={`w-10 h-6 rounded-full transition-colors ${formData.reminders ? 'bg-[var(--journal-accent)]' : 'bg-gray-600'}`}>
                           <div className={`w-4 h-4 bg-white rounded-full transition-transform transform ${formData.reminders ? 'translate-x-4' : 'translate-x-1'} mt-1`}></div>
                         </div>
                       </label>
-                      <span className="text-sm text-gray-300">{formData.reminders ? 'Enabled' : 'Disabled'}</span>
+                      <span className="text-sm text-[var(--journal-muted)]">{formData.reminders ? 'Enabled' : 'Disabled'}</span>
                     </div>
                   </div>
                   
                   {/* Progress Tracking Toggle */}
                   <div className="space-y-2">
-                    <label className="block text-sm font-semibold text-gray-300 text-left">Progress Tracking</label>
+                    <label className="block text-sm font-semibold text-[var(--journal-muted)] text-left">Progress Tracking</label>
                     <div className="flex items-center space-x-3">
                       <label className="flex items-center cursor-pointer">
                         <input 
@@ -730,11 +723,11 @@ const Preference = () => {
                           onChange={(e) => setFormData(prev => ({...prev, progressTracking: e.target.checked}))}
                           className="sr-only"
                         />
-                        <div className={`w-10 h-6 rounded-full transition-colors ${formData.progressTracking ? 'bg-[#62E0A1]' : 'bg-gray-600'}`}> 
+                        <div className={`w-10 h-6 rounded-full transition-colors ${formData.progressTracking ? 'bg-[var(--journal-accent)]' : 'bg-gray-600'}`}>
                           <div className={`w-4 h-4 bg-white rounded-full transition-transform transform ${formData.progressTracking ? 'translate-x-4' : 'translate-x-1'} mt-1`}></div>
                         </div>
                       </label>
-                      <span className="text-sm text-gray-300">{formData.progressTracking ? 'Enabled' : 'Disabled'}</span>
+                      <span className="text-sm text-[var(--journal-muted)]">{formData.progressTracking ? 'Enabled' : 'Disabled'}</span>
                     </div>
                   </div>
                 </div>
@@ -744,19 +737,18 @@ const Preference = () => {
               <div className="flex flex-col items-center pt-12 space-y-2">
                 <button 
                   type="submit" 
-                  className={`bg-gradient-to-r from-[#62E0A1] to-[#36CFFF] text-black px-16 py-5 rounded-full font-bold hover:scale-105 transition-all duration-300 shadow-xl hover:shadow-2xl text-xl ${saving ? 'opacity-60 cursor-not-allowed' : ''}`}
+                  className={`bg-[var(--journal-accent)] text-[var(--journal-accent-ink)] px-4 py-3 rounded-full font-bold hover:scale-105 transition-all duration-300 shadow-xl hover:shadow-2xl text-xl hover:bg-[var(--journal-hover)] ${saving ? 'opacity-60 cursor-not-allowed' : ''}`}
                   disabled={saving}
                 >
                   {saving ? 'Saving...' : 'Save All Changes'}
                 </button>
-                {loading && <div className="text-gray-400 pt-2">Loading user data...</div>}
+                {loading && <div className="text-[var(--journal-muted)] pt-2">Loading user data...</div>}
                 {error && <div className="text-red-400 pt-2">{error}</div>}
               </div>
             </form>
           </div>
         </div>
       </main>
-    </div>
     </div>
   );
 };

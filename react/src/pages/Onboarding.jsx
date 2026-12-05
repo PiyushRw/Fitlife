@@ -276,11 +276,11 @@ const Onboarding = () => {
         <span style={{ color: '#9ca3af', fontSize: '1.25rem', fontWeight: 400 }}>⌄</span>
       </div>
       {openDropdown === id && (
-        <div className="dropdown-options absolute top-full left-0 right-0 bg-[#1e1e1e] border border-gray-600 rounded-xl mt-1 max-h-48 overflow-y-auto z-50 shadow-lg">
+        <div className="dropdown-options absolute top-full left-0 right-0 bg-[var(--journal-panel)] border border-[var(--journal-line)] rounded-xl mt-1 max-h-48 overflow-y-auto z-50 shadow-lg">
           {options.map((option) => (
             <div
               key={option}
-              className="dropdown-option p-3 cursor-pointer border-radius-0.5rem mx-1 my-0.5 transition hover:bg-[#2a2a2a]"
+              className="dropdown-option p-3 cursor-pointer border-radius-0.5rem mx-1 my-0.5 transition hover:bg-[var(--journal-raised)]"
               onClick={() => selectDropdownOption(id, option)}
             >
               {option}
@@ -297,13 +297,14 @@ const Onboarding = () => {
         return (
           <div className="space-y-6">
             <div>
-              <label className="block mb-2 text-sm">What's your name?</label>
+              <label htmlFor="onboarding-name" className="block mb-2 text-sm">What's your name?</label>
               <input
                 type="text"
+                id="onboarding-name"
                 name="name"
                 value={formData.name}
                 onChange={handleInputChange}
-                className="w-full p-3 rounded-xl border border-gray-600 bg-[#1E1E1E] text-white focus:outline-none focus:border-[#62E0A1]"
+                className="w-full p-3 rounded-xl border border-[var(--journal-line)] bg-[var(--journal-panel)] text-white focus:outline-none focus:border-[var(--journal-accent)]"
                 placeholder="e.g. John"
               />
               {errors.name && <div className="error-message text-red-400 text-sm mt-1">{errors.name}</div>}
@@ -316,26 +317,28 @@ const Onboarding = () => {
             </div>
 
             <div>
-              <label className="block mb-2 text-sm">Your Weight (in kg)</label>
+              <label htmlFor="onboarding-weight" className="block mb-2 text-sm">Your Weight (in kg)</label>
               <input
                 type="number"
+                id="onboarding-weight"
                 name="weight"
                 value={formData.weight}
                 onChange={handleInputChange}
-                className="w-full p-3 rounded-xl border border-gray-600 bg-[#1E1E1E] text-white focus:outline-none focus:border-[#62E0A1]"
+                className="w-full p-3 rounded-xl border border-[var(--journal-line)] bg-[var(--journal-panel)] text-white focus:outline-none focus:border-[var(--journal-accent)]"
                 placeholder="e.g. 70"
               />
               {errors.weight && <div className="error-message text-red-400 text-sm mt-1">{errors.weight}</div>}
             </div>
 
             <div>
-              <label className="block mb-2 text-sm">Your Height (in cm)</label>
+              <label htmlFor="onboarding-height" className="block mb-2 text-sm">Your Height (in cm)</label>
               <input
                 type="number"
+                id="onboarding-height"
                 name="height"
                 value={formData.height}
                 onChange={handleInputChange}
-                className="w-full p-3 rounded-xl border border-gray-600 bg-[#1E1E1E] text-white focus:outline-none focus:border-[#62E0A1]"
+                className="w-full p-3 rounded-xl border border-[var(--journal-line)] bg-[var(--journal-panel)] text-white focus:outline-none focus:border-[var(--journal-accent)]"
                 placeholder="e.g. 175"
               />
               {errors.height && <div className="error-message text-red-400 text-sm mt-1">{errors.height}</div>}
@@ -370,7 +373,7 @@ const Onboarding = () => {
                   name="otherHealthFocus"
                   value={formData.otherHealthFocus}
                   onChange={handleInputChange}
-                  className="w-full p-3 rounded-xl border border-gray-600 bg-[#1E1E1E] text-white focus:outline-none focus:border-[#62E0A1]"
+                  className="w-full p-3 rounded-xl border border-[var(--journal-line)] bg-[var(--journal-panel)] text-white focus:outline-none focus:border-[var(--journal-accent)]"
                   placeholder="Please specify..."
                 />
                 {errors.otherHealthFocus && <div className="error-message text-red-400 text-sm mt-1">{errors.otherHealthFocus}</div>}
@@ -406,7 +409,7 @@ const Onboarding = () => {
                   name="otherDietaryPreferences"
                   value={formData.otherDietaryPreferences}
                   onChange={handleInputChange}
-                  className="w-full p-3 rounded-xl border border-gray-600 bg-[#1E1E1E] text-white focus:outline-none focus:border-[#62E0A1]"
+                  className="w-full p-3 rounded-xl border border-[var(--journal-line)] bg-[var(--journal-panel)] text-white focus:outline-none focus:border-[var(--journal-accent)]"
                   placeholder="Please specify..."
                 />
                 {errors.otherDietaryPreferences && <div className="error-message text-red-400 text-sm mt-1">{errors.otherDietaryPreferences}</div>}
@@ -422,53 +425,53 @@ const Onboarding = () => {
 
   if (showOverview) {
     return (
-      <div className="bg-[#121212] text-white min-h-screen flex items-center justify-center p-6">
-        <div className="w-full max-w-xl bg-[#1E1E1E] rounded-xl shadow-xl p-8 space-y-8">
+      <div className="bg-[var(--journal-bg)] text-white min-h-screen flex items-center justify-center p-6">
+        <div className="journal-panel space-y-6">
           <div className="text-center">
-            <h2 className="text-2xl font-bold text-[#62E0A1] mb-6">Profile Overview</h2>
-            <div className="bg-[#121212] rounded-xl p-6 space-y-4 text-left">
+            <h2 className="text-2xl font-bold text-[var(--journal-accent)] mb-6">Profile Overview</h2>
+            <div className="bg-[var(--journal-bg)] rounded-xl p-6 space-y-4 text-left">
               <div className="flex justify-between">
-                <span className="text-gray-400">Name:</span>
+                <span className="text-[var(--journal-muted)]">Name:</span>
                 <span className="text-white font-medium">{formData.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400">Age Range:</span>
+                <span className="text-[var(--journal-muted)]">Age Range:</span>
                 <span className="text-white font-medium">{dropdownValues.age}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400">Weight:</span>
+                <span className="text-[var(--journal-muted)]">Weight:</span>
                 <span className="text-white font-medium">{formData.weight} kg</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400">Height:</span>
+                <span className="text-[var(--journal-muted)]">Height:</span>
                 <span className="text-white font-medium">{formData.height} cm</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400">Goal:</span>
+                <span className="text-[var(--journal-muted)]">Goal:</span>
                 <span className="text-white font-medium">{dropdownValues.goal}</span>
               </div>
               {isSenior() && (
                 <div className="flex justify-between">
-                  <span className="text-gray-400">Health Focus:</span>
+                  <span className="text-[var(--journal-muted)]">Health Focus:</span>
                   <span className="text-white font-medium">
                     {dropdownValues.healthFocus === 'Other' ? formData.otherHealthFocus : dropdownValues.healthFocus}
                   </span>
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-gray-400">Workout Type:</span>
+                <span className="text-[var(--journal-muted)]">Workout Type:</span>
                 <span className="text-white font-medium">{dropdownValues.workoutType}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400">Dietary Preference:</span>
+                <span className="text-[var(--journal-muted)]">Dietary Preference:</span>
                 <span className="text-white font-medium">
                   {dropdownValues.dietaryPreferences === 'Other' ? formData.otherDietaryPreferences : dropdownValues.dietaryPreferences}
                 </span>
               </div>
             </div>
             <div className="mt-6">
-              <p className="text-gray-400 mb-2">Redirecting to your profile in:</p>
-              <div className="text-3xl font-bold text-[#62E0A1]">{countdown}</div>
+              <p className="text-[var(--journal-muted)] mb-2">Redirecting to your profile in:</p>
+              <div className="text-3xl font-bold text-[var(--journal-accent)]">{countdown}</div>
             </div>
           </div>
         </div>
@@ -477,13 +480,14 @@ const Onboarding = () => {
   }
 
   return (
-    <div className="bg-[#121212] text-white flex items-center justify-center min-h-screen font-sans px-4">
-      <div className="w-full max-w-xl bg-[#1E1E1E] rounded-xl shadow-xl p-8 space-y-8">
+    <main className="journal-wrap journal-page journal-flow">
+      <div className="journal-panel space-y-6">
         
+        <header className="journal-page-title"><h1>Set up your journal</h1><p>Step {currentStep} of 5</p></header>
         {/* Progress Bar */}
         <div className="w-full bg-gray-700 rounded-full h-2">
           <div 
-            className="bg-[#62E0A1] h-2 rounded-full transition-all duration-300" 
+            className="bg-[var(--journal-accent)] h-2 rounded-full transition-all duration-300"
             style={{ width: `${getProgressPercentage()}%` }}
           ></div>
         </div>
@@ -499,7 +503,7 @@ const Onboarding = () => {
             <button
               type="button"
               onClick={previousStep}
-              className="bg-gray-600 text-white px-6 py-2 rounded-full hover:bg-gray-500 transition"
+              className="journal-secondary"
             >
               Back
             </button>
@@ -508,7 +512,7 @@ const Onboarding = () => {
             <button
               type="button"
               onClick={nextStep}
-              className="bg-[#F2B33D] text-black px-6 py-2 rounded-full hover:bg-yellow-400 transition ml-auto"
+              className="journal-action ml-auto"
             >
               Next
             </button>
@@ -516,14 +520,14 @@ const Onboarding = () => {
             <button
               type="button"
               onClick={finish}
-              className="bg-[#F2B33D] text-black px-6 py-2 rounded-full hover:bg-yellow-400 transition ml-auto"
+              className="journal-action ml-auto"
             >
               Finish
             </button>
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

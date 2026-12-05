@@ -1,5 +1,11 @@
-const GEMINI_API_KEY = 'AIzaSyAkJm9kDRHoDwlv39Eyvm4Se1IubxtZOto';
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+
+function requestGemini(options) {
+  if (!GEMINI_API_KEY) throw new Error('AI tools are not configured.');
+  return fetch(GEMINI_API_URL, options);
+}
+
 
 export const generateDietPlan = async (preferences, days = 7) => {
   const prompt = `Create a detailed ${days}-day nutrition plan based on these preferences:
@@ -58,7 +64,7 @@ Format the response as a structured JSON with this format:
 }`;
 
   try {
-    const response = await fetch(GEMINI_API_URL, {
+    const response = await requestGemini({
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -136,7 +142,7 @@ export const analyzeFoodImage = async (imageBase64) => {
 }`;
 
   try {
-    const response = await fetch(GEMINI_API_URL, {
+    const response = await requestGemini({
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -236,7 +242,7 @@ Format the response as JSON:
 }`;
 
   try {
-    const response = await fetch(GEMINI_API_URL, {
+    const response = await requestGemini({
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -341,7 +347,7 @@ Format as JSON:
 }`;
 
   try {
-    const response = await fetch(GEMINI_API_URL, {
+    const response = await requestGemini({
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -439,7 +445,7 @@ ${conversationContext}
 Respond as FitLife AI in a friendly, knowledgeable manner. Keep responses concise but helpful (max 200 words unless detailed instructions are requested).`;
 
   try {
-    const response = await fetch(GEMINI_API_URL, {
+    const response = await requestGemini({
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -486,7 +492,7 @@ Respond as FitLife AI in a friendly, knowledgeable manner. Keep responses concis
   }
 };
 
-export const analyzeWorkoutImage = async (imageBase64) => {
+export const analyzeWorkoutImage = async (imageBase64, mimeType = 'image/jpeg') => {
   const prompt = `Analyze this workout/exercise image and provide feedback. Look for:
 1. Exercise form and technique
 2. Identify the exercise being performed
@@ -505,7 +511,7 @@ Return a JSON object with:
 }`;
 
   try {
-    const response = await fetch(GEMINI_API_URL, {
+    const response = await requestGemini({
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -520,7 +526,7 @@ Return a JSON object with:
               },
               {
                 inline_data: {
-                  mime_type: "image/jpeg",
+                  mime_type: mimeType,
                   data: imageBase64
                 }
               }
@@ -566,3 +572,44 @@ Return a JSON object with:
     throw error;
   }
 };
+
+export async function getConversationTitle(firstMessage) {
+  const fallback = 'Fitness Chat';
+  if (!GEMINI_API_KEY) return fallback;
+  try {
+    const response = await fetch(GEMINI_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-goog-api-key': GEMINI_API_KEY },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: `Generate a short, descriptive title (max 5 words) for a fitness conversation that starts with this message: "${firstMessage}". Return only the title.` }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 20 },
+      }),
+    });
+    if (response.ok) {
+      const data = await response.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || fallback;
+    }
+  } catch {
+    // An unavailable title should not block the conversation.
+  }
+  return fallback;
+}
+
+export async function readWorkoutPhoto(file) {
+  if (!file.type.startsWith('image/')) throw new Error('Choose a workout image.');
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+  const result = await analyzeWorkoutImage(base64, file.type);
+  return [
+    `**Exercise:** ${result.exerciseIdentified}`,
+    `**Form assessment:** ${result.formAnalysis}`,
+    result.targetMuscles?.length && `**Target muscles:** ${result.targetMuscles.join(', ')}`,
+    result.overallRating && `**Rating:** ${result.overallRating}`,
+    result.improvements?.length && `**Improvement tips:** ${result.improvements.join('; ')}`,
+    result.safetyTips?.length && `**Safety reminders:** ${result.safetyTips.join('; ')}`,
+  ].filter(Boolean).join('\n');
+}

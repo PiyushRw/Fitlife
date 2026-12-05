@@ -81,7 +81,6 @@ const Login = () => {
       }
     } catch (err) {
       // Error is already handled in the AuthContext
-      console.error('Login error:', err);
       // Use the error from auth context if available
       if (authError) {
         setError(authError);

@@ -51,6 +51,8 @@ A modern fitness and wellness platform built with React, featuring AI-powered wo
 
 4. Open your browser and navigate to `http://localhost:5173`
 
+The floating assistant, workout-photo analysis, and other browser Gemini tools read `VITE_GEMINI_API_KEY` at build time. Vite exposes this value to the browser: never use a private server key here. Only configure a credential intended and restricted for browser use. Browser Gemini tools fail closed without it; Companion text still uses the FitLife API. CI uses a dummy value and intercepts all provider traffic.
+
 ## Project Structure
 
 ```

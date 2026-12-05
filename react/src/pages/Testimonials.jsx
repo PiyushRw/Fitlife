@@ -134,14 +134,14 @@ const Testimonials = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#121212] text-white pt-24 sm:pt-32 px-4 sm:px-6 lg:px-8 pb-16">
+    <main className="journal-wrap journal-page journal-reading">
       <div className="max-w-6xl mx-auto">
         {/* Hero Section */}
-        <div className="text-center mb-16">
-          <h1 className="text-4xl sm:text-5xl font-bold mb-4 bg-gradient-to-r from-[#62E0A1] to-[#F2B33D] bg-clip-text text-transparent">
+        <div className="journal-page-title">
+          <h1>
             What Our Members Say
           </h1>
-          <p className="text-lg text-gray-400 max-w-2xl mx-auto">
+          <p className="text-lg text-[var(--journal-muted)] max-w-2xl mx-auto">
             Join thousands of satisfied users who have transformed their fitness journey with FitLife
           </p>
         </div>
@@ -149,8 +149,8 @@ const Testimonials = () => {
         {/* Loading and Error States */}
         {isLoading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#62E0A1] mb-4"></div>
-            <p className="text-gray-400">Loading testimonials...</p>
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[var(--journal-accent)] mb-4"></div>
+            <p className="text-[var(--journal-muted)]">Loading testimonials...</p>
           </div>
         ) : error ? (
           <div className="bg-red-900/30 border border-red-500 text-red-400 p-4 rounded-lg mb-8">
@@ -159,21 +159,21 @@ const Testimonials = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
             {testimonials.map((item) => (
-            <div key={item._id || item.id} className="bg-[#1e1e1e] rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
+            <div key={item._id || item.id} className="bg-[var(--journal-panel)] rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
               <div className="flex items-center mb-4">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-r from-[#62E0A1] to-[#F2B33D] flex items-center justify-center text-xl font-bold text-gray-900 mr-4">
+                <div className="bg-[var(--journal-accent)] w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold text-[var(--journal-accent-ink)] mr-4 hover:bg-[var(--journal-hover)]">
                   {item.user?.name?.[0] || item.name?.[0] || 'U'}
                 </div>
                 <div>
                   <h3 className="font-semibold">{item.name || 'Anonymous'}</h3>
-                  <p className="text-sm text-gray-400">{item.role || 'Member'}</p>
+                  <p className="text-sm text-[var(--journal-muted)]">{item.role || 'Member'}</p>
                 </div>
               </div>
               <div className="flex mb-3">
                 {renderStars(item.rating)}
               </div>
-              <p className="text-gray-300 mb-4">"{item.content}"</p>
-              <p className="text-sm text-gray-500">
+              <p className="text-[var(--journal-muted)] mb-4">"{item.content}"</p>
+              <p className="text-sm text-[var(--journal-muted)]">
                 {item.date ? new Date(item.date).toLocaleDateString('en-US', {
                   year: 'numeric',
                   month: 'short',
@@ -186,7 +186,7 @@ const Testimonials = () => {
         )}
 
         {/* Add Testimonial Section */}
-        <div className="max-w-2xl mx-auto bg-[#1e1e1e] rounded-xl p-8 shadow-lg">
+        <div className="max-w-2xl mx-auto bg-[var(--journal-panel)] rounded-xl p-8 shadow-lg">
           <h2 className="text-2xl font-bold mb-6 text-center">Share Your Experience</h2>
           
           {submitted && (
@@ -203,13 +203,13 @@ const Testimonials = () => {
           
           <form onSubmit={handleSubmit}>
             <div className="mb-6">
-              <label className="block text-gray-400 mb-2" htmlFor="testimonial">
+              <label className="block text-[var(--journal-muted)] mb-2" htmlFor="testimonial">
                 Your Testimonial *
               </label>
               <textarea
                 id="testimonial"
                 rows="4"
-                className="w-full bg-[#2d2d2d] text-white border border-gray-700 rounded-lg p-3 focus:ring-2 focus:ring-[#62E0A1] focus:border-transparent"
+                className="w-full bg-[#2d2d2d] text-white border border-[var(--journal-line)] rounded-lg p-3 focus:ring-2 focus:ring-[var(--journal-accent)] focus:border-transparent"
                 placeholder="Share your experience with FitLife..."
                 value={testimonial}
                 onChange={(e) => setTestimonial(e.target.value)}
@@ -219,7 +219,7 @@ const Testimonials = () => {
             </div>
             
             <div className="mb-6">
-              <label className="block text-gray-400 mb-2">
+              <label className="block text-[var(--journal-muted)] mb-2">
                 Your Rating *
               </label>
               <div className="flex items-center space-x-1">
@@ -234,13 +234,13 @@ const Testimonials = () => {
                     ★
                   </button>
                 ))}
-                <span className="ml-2 text-gray-400">{rating}.0</span>
+                <span className="ml-2 text-[var(--journal-muted)]">{rating}.0</span>
               </div>
             </div>
             
             <button
               type="submit"
-              className={`w-full bg-gradient-to-r from-[#62E0A1] to-[#F2B33D] text-black font-semibold py-3 px-6 rounded-lg transition-opacity ${
+              className={`bg-[var(--journal-accent)] w-full text-[var(--journal-accent-ink)] font-semibold py-3 px-6 rounded-lg transition-opacity hover:bg-[var(--journal-hover)] ${
                 isLoading ? 'opacity-75 cursor-not-allowed' : 'hover:opacity-90'
               }`}
               disabled={isLoading}
@@ -259,12 +259,12 @@ const Testimonials = () => {
             </button>
           </form>
           
-          <p className="text-center text-gray-500 text-sm mt-4">
+          <p className="text-center text-[var(--journal-muted)] text-sm mt-4">
             Your feedback helps us improve our services. All testimonials are reviewed before being published.
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -27,6 +27,7 @@ jobs:
         working-directory: react
         env:
           VITE_API_URL: http://127.0.0.1:4177
+          VITE_GEMINI_API_KEY: playwright-fixture
       - run: npx playwright install --with-deps chromium
         working-directory: react
       - run: |
@@ -37,5 +38,6 @@ jobs:
           node tests/landing-smoke.cjs
           node tests/nutrition-smoke.cjs
           node tests/journal-smoke.cjs
+          node tests/companion-smoke.cjs
         shell: bash
         working-directory: react
