@@ -3,7 +3,7 @@ import { FiPlus, FiX } from 'react-icons/fi';
 import { ChatComposer, ChatThread } from '../components/JournalChat';
 import JournalDialog from '../components/JournalDialog';
 import ApiService from '../utils/api';
-import { getConversationTitle, readWorkoutPhoto } from '../utils/geminiApi';
+import { getConversationTitle, readWorkoutPhoto } from '../utils/aiTools';
 
 const historyKey = 'fitlife_conversations';
 const firstMessages = [{ id: 'intro', sender: 'ai', content: 'What are you working on today? Ask about a workout, meal planning, or exercise form, or attach a workout photo.' }];
@@ -50,7 +50,7 @@ export default function AICompanion() {
         title: chat.metadata?.title || (chat.type || 'Fitness chat').replaceAll('-', ' '),
         timestamp: chat.createdAt,
         messages: [
-          { id: `${chat._id}-user`, sender: 'user', content: chat.metadata?.question || chat.metadata?.fitnessGoals || '' },
+          { id: `${chat._id}-user`, sender: 'user', content: chat.content?.question || chat.metadata?.question || chat.metadata?.fitnessGoals || '' },
           { id: `${chat._id}-ai`, sender: 'ai', content: chat.content?.answer || (typeof chat.content === 'string' ? chat.content : JSON.stringify(chat.content ?? '')) },
         ],
       }));
@@ -114,7 +114,7 @@ export default function AICompanion() {
       }
       const updated = {
         id: active?.backendId ? crypto.randomUUID() : activeId || crypto.randomUUID(),
-        title: active?.title || (question ? await getConversationTitle(question) : 'Workout photo'),
+        title: active?.title || (question ? getConversationTitle(question) : 'Workout photo'),
         timestamp: new Date().toISOString(),
         messages: [...messages,
           { id: crypto.randomUUID(), sender: 'user', content: [question, file?.name].filter(Boolean).join('\n') },

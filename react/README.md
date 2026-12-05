@@ -51,7 +51,15 @@ A modern fitness and wellness platform built with React, featuring AI-powered wo
 
 4. Open your browser and navigate to `http://localhost:5173`
 
-The floating assistant, workout-photo analysis, and other browser Gemini tools read `VITE_GEMINI_API_KEY` at build time. Vite exposes this value to the browser: never use a private server key here. Only configure a credential intended and restricted for browser use. Browser Gemini tools fail closed without it; Companion text still uses the FitLife API. CI uses a dummy value and intercepts all provider traffic.
+The floating assistant, workout-photo analysis, and workout generation use the FitLife PostgreSQL API. Set `VITE_API_URL` to the API origin. Keep Gemini credentials on the server; no frontend AI credential is needed. See [PostgreSQL migration status](../backend/POSTGRES-MIGRATION.md) for the local API and staging setup.
+
+For browser fixture tests, install Playwright Chromium (`npx playwright install chromium`), build with `VITE_API_URL=http://127.0.0.1:4177`, and start `npm run preview -- --host 127.0.0.1 --port 4177 --strictPort`. From a second shell in `react/`, run:
+
+```bash
+node tests/landing-smoke.cjs && node tests/nutrition-smoke.cjs && node tests/journal-smoke.cjs && node tests/companion-smoke.cjs
+```
+
+The tests intercept API responses and block external requests.
 
 ## Project Structure
 

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { FiMessageSquare } from 'react-icons/fi';
 import JournalDialog from '../components/JournalDialog';
 import { ChatComposer, ChatThread } from '../components/JournalChat';
-import { getFitnessChat, readWorkoutPhoto } from '../utils/geminiApi';
+import { readWorkoutPhoto } from '../utils/aiTools';
+import ApiService from '../utils/api';
 
 export default function AIAssistant() {
   const [open, setOpen] = useState(false);
@@ -23,12 +24,14 @@ export default function AIAssistant() {
     setError('');
     try {
       const photoReply = file ? await readWorkoutPhoto(file) : '';
-      const reply = question ? await getFitnessChat(question, messages) : null;
-      if (reply && (!reply.success || !reply.response)) throw new Error();
+      const reply = question ? await ApiService.getPublicFitnessAdvice(question, {
+        history: messages.filter(message => message.id !== 'intro').slice(-6).map(({ sender, content }) => ({ sender, content })),
+      }) : null;
+      if (reply && (!reply.success || !reply.data?.advice?.answer)) throw new Error();
       const id = Date.now();
       setMessages(previous => [...previous,
         { id: `${id}-user`, sender: 'user', content: [question, file?.name].filter(Boolean).join('\n') },
-        { id: `${id}-ai`, sender: 'ai', content: [reply?.response, photoReply].filter(Boolean).join('\n\n') },
+        { id: `${id}-ai`, sender: 'ai', content: [reply?.data?.advice?.answer, photoReply].filter(Boolean).join('\n\n') },
       ]);
       setDraft('');
       setFile(null);

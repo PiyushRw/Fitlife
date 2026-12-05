@@ -36,18 +36,14 @@ async function fits(page, locator) {
       let failClear = false;
       let accountHistory = [{_id: 'fixture-chat', type: 'fitness-advice', metadata: {title: 'Account training chat', question: 'Account question'}, content: {answer: 'Account saved reply'}, createdAt: '2025-01-01T12:00:00Z'}];
       const requests = [];
+      const directProviderRequests = [];
       await page.route('**/*', async route => {
         const target = new URL(route.request().url());
         if (width === 320 && route.request().resourceType() === 'font') return route.abort();
         const success = data => route.fulfill({json: {success: true, data}});
         if (target.hostname === 'generativelanguage.googleapis.com') {
-          const parts = route.request().postDataJSON().contents[0].parts;
-          if (parts.some(part => part.inline_data || part.inlineData)) {
-            assert.equal(parts.find(part => part.inline_data).inline_data.mime_type, 'image/png');
-            return route.fulfill({json: {candidates: [{content: {parts: [{text: JSON.stringify({exerciseIdentified: 'Fixture squat', formAnalysis: 'Steady', targetMuscles: ['legs'], overallRating: 'good', improvements: [], safetyTips: []})}]}}]}});
-          }
-          if (failChat) return route.fulfill({status: 503, json: {message: marker}});
-          return route.fulfill({json: {candidates: [{content: {parts: [{text: parts[0].text.includes('Generate a short') ? 'Fixture training chat' : '**Fixture quick reply**'}]}}]}});
+          directProviderRequests.push(target.hostname);
+          return route.abort();
         }
         if (target.origin !== origin) return route.abort();
         if (!target.pathname.startsWith('/api/')) return route.continue();
@@ -68,9 +64,13 @@ async function fits(page, locator) {
             assert.ok(route.request().headers().authorization, 'Account advice requires authorization');
             assert.equal(route.request().postDataJSON().question, 'Account prompt');
             return success({advice: {answer: 'Account fixture advice'}});
+          case '/api/v1/ai-assistant/public/workout-photo':
+            assert.equal(route.request().postDataJSON().imageBase64, 'iVBORw0KGgo=');
+            return success({exerciseIdentified: 'Fixture squat', formAnalysis: 'Steady', targetMuscles: ['legs'], overallRating: 'good'});
           case '/api/v1/ai-assistant/public/fitness-advice':
             await new Promise(resolve => setTimeout(resolve, 450));
             if (failChat) return route.fulfill({status: 503, json: {message: marker}});
+            if (route.request().postDataJSON().question === 'Retry quick chat') return success({advice: {answer: '**Fixture quick reply**'}});
             return success({advice: {answer: `**Fixture companion reply**\n\nStart with two easy sessions this week. Leave a rest day between them.\n${'longtoken'.repeat(20)}`}});
           case '/api/v1/testimonials': return success([]);
           default: return success({});
@@ -124,10 +124,10 @@ async function fits(page, locator) {
         await log.getByText('Fixture companion reply', {exact: true}).waitFor();
         await fits(page, log);
         await fits(page, log.getByText('Fixture companion reply', {exact: true}).locator('..'));
-        await history.getByRole('button', {name: 'Fixture training chat', exact: true}).waitFor();
+        await history.getByRole('button', {name: 'Create me a beginner workout', exact: true}).waitFor();
         await screenshot('companion');
         await page.reload();
-        await history.getByRole('button', {name: 'Fixture training chat', exact: true}).press('Enter');
+        await history.getByRole('button', {name: 'Create me a beginner workout', exact: true}).press('Enter');
         await log.getByText('Fixture companion reply', {exact: true}).waitFor();
         failChat = true;
         await composer.fill('Keep this draft');
@@ -138,7 +138,7 @@ async function fits(page, locator) {
         await composer.press('Enter');
         await page.getByRole('alert').waitFor({state: 'hidden'});
         await composer.fill('');
-        await page.getByLabel('Workout photo', {exact: true}).setInputFiles({name: 'fixture-squat.png', mimeType: 'image/png', buffer: Buffer.from('fixture-only')});
+        await page.getByLabel('Workout photo', {exact: true}).setInputFiles({name: 'fixture-squat.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex')});
         await page.getByText('fixture-squat.png', {exact: true}).waitFor();
         await send.press('Enter');
         await log.getByText(/Fixture squat/).waitFor();
@@ -193,6 +193,7 @@ async function fits(page, locator) {
         await history.getByText('No saved conversations yet.').waitFor();
         await page.reload();
         await history.getByText('No saved conversations yet.').waitFor();
+        assert.deepEqual(directProviderRequests, []);
         console.log(`PASS ${width}px: guest and account history, keyboard, pending, retry, photo fixture; quick chat focus trap, Escape, retry and viewport fit`);
       }
       if (!process.env.FITLIFE_ONLY || process.env.FITLIFE_ONLY === 'legacy') {

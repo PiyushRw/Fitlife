@@ -15,6 +15,7 @@ test('migrations install a private relational schema in disposable PostgreSQL', 
     const applied = await postgres.migrate(url.href);
     migrated = true;
     assert.ok(applied.includes('202612060001_fitlife.sql'));
+    assert.ok(applied.includes('202612060002_testimonial_moderation.sql'));
     assert.deepEqual(await postgres.migrate(url.href), applied);
     const result = await pool.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'fitlife' AND rowsecurity ORDER BY tablename`);
     assert.deepEqual(result.rows.map(row => row.tablename), [

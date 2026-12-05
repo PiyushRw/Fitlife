@@ -19,6 +19,7 @@ async function fits(page, locator) {
       page.on('pageerror', error => errors.push(error.message));
       let exercisePayload;
       let planPayload;
+      let workoutPayload;
       let acceptLogin = false;
       let savedMealsUnavailable = false;
       const user = {_id: 'fixture-user', firstName: 'Fixture'};
@@ -41,6 +42,15 @@ async function fits(page, locator) {
           case '/api/v1/workouts/exercises':
             exercisePayload = route.request().postDataJSON();
             return success({_id: 'fixture-exercise'});
+          case '/api/v1/ai-assistant/public/exercise-recommendations':
+            assert.equal(route.request().postDataJSON().muscleGroup, 'legs');
+            return success({exercises: [{name: 'Fixture step up', instructions: 'Step slowly.'}]});
+          case '/api/v1/ai-assistant/public/workout-plan':
+            assert.ok(route.request().postDataJSON().goals.includes('Strength'));
+            return success({workoutPlan: {overview: {}, exercises: [{name: 'Fixture wall sit', instructions: 'Use the wall.', targetMuscles: ['quads'], sets: 2, reps: '8', restTime: '30 seconds'}]}});
+          case '/api/v1/workouts/ai-generate':
+            workoutPayload = route.request().postDataJSON();
+            return success({workout: {_id: 'fixture-workout'}, exercisesCount: 1});
           case '/api/v1/nutrition/plan-history': return success([{_id: 'plan-one', title: 'Fixture plan history', createdAt: '2026-01-01', goal: 'maintenance', targetCalories: 2000, macroSplit: {protein: 25}}]);
           case '/api/v1/ai-assistant/nutrition-recommendation':
             planPayload = route.request().postDataJSON();
@@ -133,6 +143,16 @@ async function fits(page, locator) {
       await page.getByRole('button', {name: /Select Exercise/}).press('ArrowDown');
       await page.getByRole('option', {name: 'Leg Press', exact: true}).click();
       assert.equal(await page.locator('iframe[title="Leg Press Demo Video"]').count(), 1);
+      await page.getByRole('button', {name: 'AI Recommendations'}).click();
+      await page.locator('iframe[title="Fixture step up Demo Video"]').waitFor();
+      await page.getByRole('button', {name: 'AI Preferences'}).click();
+      const preferences = page.getByRole('dialog', {name: 'AI workout preferences'});
+      await preferences.getByRole('button', {name: 'Strength', exact: true}).click();
+      const saved = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/workouts/ai-generate');
+      await preferences.getByRole('button', {name: 'Generate AI Workout'}).click();
+      assert.equal((await saved).status(), 200);
+      assert.equal(workoutPayload.aiWorkoutData.exercises[0].name, 'Fixture wall sit');
+      await page.locator('iframe[title="Fixture wall sit Demo Video"]').waitFor();
       await journal.getByRole('link', {name: 'Nutrition'}).press('Enter');
       await page.waitForURL(`${origin}/nutrition`);
       await page.getByRole('heading', {name: 'Today’s nutrition', exact: true}).waitFor();

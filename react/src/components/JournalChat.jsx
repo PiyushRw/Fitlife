@@ -38,7 +38,7 @@ export function ChatComposer({ value, onChange, inputRef, file, onFile, busy, er
       <div className="journal-tools chat-controls">
         <label className="journal-secondary photo-picker">
           <FiCamera aria-hidden="true" /> Workout photo
-          <input ref={fileInput} className="sr-only" type="file" accept="image/*" disabled={busy} aria-label="Workout photo" onChange={event => onFile(event.target.files[0] || null)} />
+          <input ref={fileInput} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-label="Workout photo" onChange={event => onFile(event.target.files[0] || null)} />
         </label>
         <button className="journal-action" type="submit" disabled={busy || (!value.trim() && !file)}>Send</button>
       </div>

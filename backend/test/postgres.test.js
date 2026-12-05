@@ -13,6 +13,10 @@ process.env.DATABASE_URL = url.href;
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'integration-fixture-signing-key-not-for-production';
 process.env.RATE_LIMIT_MAX_REQUESTS = '500'; // All scenarios share one loopback IP.
+// Empty values also prevent dotenv from loading credentials from a developer's .env.
+process.env.GEMINI_API_KEY = '';
+process.env.GEMINI_MODEL = '';
+process.env.GEMINI_FOOD_MODEL = '';
 const { closeDatabase, createDatabase, migrate } = await import('../postgres/database.js');
 const inspect = new pg.Pool({ connectionString: url.href });
 const emails = [];
@@ -29,6 +33,178 @@ const credentials = () => {
 };
 const bearer = token => `Bearer ${token}`;
 const register = (account, client = api) => client.post(`${prefix}/auth/register`).send({ firstName: 'Fixture', ...account });
+
+test('companion advice and workout recommendations use owner-scoped history; guest advice is not saved', async () => {
+  const { createPostgresApp } = await import('../postgres/app.js');
+  const fixture = request(createPostgresApp({ generateAI: async ({ prompt }) => {
+    assert.match(prompt, /gentle warm-up/);
+    return 'Start with a short walk.';
+  } }));
+  const { body: { data: owner } } = await register(credentials()).expect(201);
+  const { body: { data: peer } } = await register(credentials()).expect(201);
+  const auth = bearer(owner.token);
+  const other = bearer(peer.token);
+  const assistant = `${prefix}/ai-assistant`;
+  const question = 'What is a gentle warm-up?';
+  await fixture.post(`${assistant}/public/fitness-advice`).send({ question }).expect(200)
+    .expect(({ body }) => assert.deepEqual(body.data.advice, { question, answer: 'Start with a short walk.' }));
+  await fixture.post(`${assistant}/fitness-advice`).send({ question }).expect(401);
+  await fixture.post(`${assistant}/fitness-advice`).set('Authorization', auth).send({}).expect(400);
+  const { body: { data: first } } = await fixture.post(`${assistant}/fitness-advice`).set('Authorization', auth)
+    .send({ question, context: { source: 'fixture' } }).expect(201);
+  const { body: { data: second } } = await fixture.post(`${prefix}/fitness-advice/advice`).set('Authorization', auth)
+    .send({ question }).expect(201);
+  assert.equal(second.userProfile.fitnessLevel, 'beginner');
+  assert.ok(second.advice.tips.length);
+  const { body: { data: workout } } = await fixture.post(`${assistant}/workout-recommendation`).set('Authorization', auth)
+    .send({ fitnessGoals: ['strength'], fitnessLevel: 'beginner', availableTime: 25 }).expect(201);
+  assert.equal(workout.recommendation.duration, 25);
+  await fixture.get(`${assistant}/workout-recommendation`).set('Authorization', auth).expect(200)
+    .expect(({ body }) => assert.deepEqual(body.data.map(row => row._id), [workout.chatId]));
+  await fixture.get(`${assistant}/fitness-advice`).set('Authorization', auth).expect(200)
+    .expect(({ body }) => assert.deepEqual(body.data.map(row => row._id), [second.chatId, first.chatId]));
+  await fixture.get(`${assistant}/chat-history`).set('Authorization', auth).expect(200).expect(({ body }) => {
+    assert.deepEqual(body.data.map(row => row._id), [first.chatId, second.chatId, workout.chatId]);
+    assert.deepEqual(body.data[0].metadata, { context: { source: 'fixture' } });
+    assert.equal(body.data[0].userId, owner.user.id);
+  });
+  await fixture.post(`${prefix}/fitness-advice/advice`).set('Authorization', other).send({ question }).expect(201);
+  await fixture.delete(`${assistant}/chat-history`).set('Authorization', auth).expect(200)
+    .expect(({ body }) => assert.equal(body.deletedCount, 3));
+  await fixture.get(`${assistant}/chat-history`).set('Authorization', other).expect(200)
+    .expect(({ body }) => assert.equal(body.data.length, 1));
+});
+
+test('generated nutrition persists a private ordered plan and recommendation history', async () => {
+  const { createPostgresApp } = await import('../postgres/app.js');
+  const { body: { data: owner } } = await register(credentials()).expect(201);
+  const { body: { data: peer } } = await register(credentials()).expect(201);
+  const endpoint = `${prefix}/ai-assistant/nutrition-recommendation`;
+  const input = { goal: 'maintenance', targetCalories: 2100, mealCount: 2, selectedDays: 2, dietaryRestrictions: ['vegetarian'] };
+  const day = n => Object.fromEntries(['breakfast', 'lunch'].map(slot => [slot, {
+    name: `Fixture ${slot} ${n}`, foods: [{ name: n > 2 ? 'Fixture barley' : 'Oats', quantity: 1, unit: 'cup', calories: 150 }],
+    totalCalories: 180, protein: 12, carbs: 25, fats: 5, instructions: 'Stir and serve.',
+  }]));
+  let generated = { macroSplit: { protein: 30, carbohydrates: 40, fats: 30 }, dailyPlans: { day2: day(2), day1: day(1) } };
+  const fixture = request(createPostgresApp({ generateAI: async ({ prompt, json }) => {
+    assert.equal(json, true);
+    assert.match(prompt, /vegetarian/);
+    return generated;
+  } }));
+  const auth = bearer(owner.token);
+  const post = () => fixture.post(endpoint).set('Authorization', auth).send(input);
+  await fixture.post(endpoint).send(input).expect(401);
+  await fixture.post(endpoint).set('Authorization', auth).send({ ...input, selectedDays: 8 }).expect(400);
+  const { body: { data } } = await post().expect(201);
+  mealIds.push(...data.createdMeals.map(meal => meal.id));
+  assert.equal(data.recommendation.targetCalories, 2100);
+  assert.deepEqual(data.createdMeals.map(meal => meal.name), ['Fixture breakfast 1', 'Fixture lunch 1', 'Fixture breakfast 2', 'Fixture lunch 2']);
+  const plan = `${prefix}/nutrition/plans/${data.nutritionPlanId}`;
+  await fixture.get(plan).set('Authorization', bearer(peer.token)).expect(404);
+  await fixture.get(plan).set('Authorization', auth).expect(200).expect(({ body }) => {
+    assert.deepEqual(body.data.meals.map(group => group.day), [1, 2]);
+    assert.equal(body.data.meals[1].meals[0].foods[0].food.name, 'Oats');
+  });
+  await fixture.get(endpoint).set('Authorization', auth).expect(200)
+    .expect(({ body }) => assert.equal(body.data[0].metadata.nutritionPlanId, data.nutritionPlanId));
+  await fixture.get(endpoint).set('Authorization', bearer(peer.token)).expect(200)
+    .expect(({ body }) => assert.deepEqual(body.data, []));
+  generated = { ...generated, dailyPlans: { day1: day(1) } };
+  await post().expect(502);
+  const counts = async () => (await inspect.query(`SELECT
+    (SELECT count(*)::int FROM fitlife.meals WHERE user_id = $1) AS meals,
+    (SELECT count(*)::int FROM fitlife.food_items WHERE user_id = $1) AS foods,
+    (SELECT count(*)::int FROM fitlife.nutrition_plans WHERE user_id = $1) AS plans,
+    (SELECT count(*)::int FROM fitlife.chats WHERE user_id = $1) AS chats`, [owner.user.id])).rows[0];
+  const expected = { meals: 4, foods: 1, plans: 1, chats: 1 };
+  assert.deepEqual(await counts(), expected);
+
+  const db = createDatabase(url.href);
+  try {
+    const rollback = request(createPostgresApp({ db: {
+      query: db.query,
+      transaction: work => db.transaction(async client => {
+        await work(client);
+        // Simulate a late database failure after real plan, meal, food and chat writes.
+        await client.query('SELECT 1 / 0');
+      }),
+    }, generateAI: async () => ({ ...generated, dailyPlans: { day1: day(3), day2: day(4) } }) }));
+    await rollback.post(endpoint).set('Authorization', auth).send(input).expect(503);
+    assert.deepEqual(await counts(), expected);
+  } finally {
+    await db.close();
+  }
+});
+
+test('testimonials preserve approved listing, counts, owner listings and admin moderation', async () => {
+  const endpoint = `${prefix}/testimonials`;
+  const { body: { data: owner } } = await register(credentials()).expect(201);
+  const { body: { data: moderator } } = await register(credentials()).expect(201);
+  const auth = bearer(owner.token);
+  const admin = bearer(moderator.token);
+  await api.get(endpoint).expect(200).expect(({ body }) => {
+    assert.equal(body.results, 3);
+    assert.equal(body.total, 3);
+    assert.equal(body.isDefault, true);
+  });
+  const input = { content: 'The fitness journal helped.', rating: 4.5, name: 'Fixture member', role: 'Runner' };
+  await api.post(endpoint).send(input).expect(401);
+  await api.post(endpoint).set('Authorization', auth).send({ ...input, rating: 6 }).expect(400);
+  const { body: { data: { testimonial } } } = await api.post(endpoint).set('Authorization', auth).send(input).expect(201);
+  assert.equal(testimonial.status, 'approved');
+  assert.equal(testimonial.user, owner.user.id);
+  const item = `${endpoint}/${testimonial._id}`;
+  await api.get(item).expect(401);
+  await api.get(item).set('Authorization', auth).expect(403);
+  await api.patch(item).set('Authorization', auth).send({ status: 'rejected' }).expect(403);
+  await api.delete(item).set('Authorization', auth).expect(403);
+  await inspect.query('UPDATE fitlife.users SET is_admin = true WHERE id = $1', [moderator.user.id]);
+  await api.get(item).set('Authorization', admin).expect(200);
+  await api.patch(item).set('Authorization', admin).send({ status: 'pending' }).expect(200);
+  await api.get(`${endpoint}?status=pending`).expect(200).expect(({ body }) => {
+    assert.ok(body.data.testimonials.every(row => row.status === 'approved' && row._id !== testimonial._id));
+  });
+  await api.get(`${endpoint}/my-testimonials`).set('Authorization', auth).expect(200).expect(({ body }) => {
+    assert.equal(body.results, 1);
+    assert.equal(body.data.testimonials[0].status, 'pending');
+  });
+  await api.get(`${endpoint}/my-testimonials`).set('Authorization', admin).expect(200)
+    .expect(({ body }) => assert.deepEqual(body.data.testimonials, []));
+  await api.patch(item).set('Authorization', admin).send({ status: 'approved' }).expect(200);
+  for (let i = 0; i < 3; i++) await api.post(endpoint).set('Authorization', auth).send(input).expect(201);
+  await api.get(`${endpoint}?rating=4.5`).expect(200).expect(({ body }) => {
+    assert.equal(body.results, 3);
+    assert.equal(body.total, 4);
+    assert.equal(body.isDefault, false);
+  });
+  await api.delete(item).set('Authorization', admin).expect(204);
+  await api.get(item).set('Authorization', admin).expect(404);
+});
+
+test('browser workout AI uses narrow application routes with the injected provider', async () => {
+  const { createPostgresApp } = await import('../postgres/app.js');
+  const calls = [];
+  const fixture = request(createPostgresApp({ generateAI: async task => {
+    calls.push(task);
+    if (task.image) return { exerciseIdentified: 'Squat', formAnalysis: 'Steady stance.' };
+    const exercises = [{ name: 'Chair squat', instructions: 'Sit back slowly.' }];
+    return task.prompt.includes('personalized workout') ? { workoutPlan: { overview: {}, exercises } } : { exercises };
+  } }));
+  const root = `${prefix}/ai-assistant/public`;
+  await fixture.post(`${root}/workout-photo`).send({ imageBase64: 'not an image' }).expect(400);
+  assert.equal(calls.length, 0);
+  await fixture.post(`${root}/workout-photo`).send({ imageBase64: Buffer.from('89504e470d0a1a0a', 'hex').toString('base64') })
+    .expect(200).expect(({ body }) => assert.equal(body.data.exerciseIdentified, 'Squat'));
+  assert.equal(calls[0].image.mimeType, 'image/png');
+  await fixture.post(`${root}/workout-plan`).send({ goals: ['Strength'] }).expect(200)
+    .expect(({ body }) => assert.equal(body.data.workoutPlan.exercises[0].name, 'Chair squat'));
+  await fixture.post(`${root}/exercise-recommendations`).send({ muscleGroup: 'legs' }).expect(200)
+    .expect(({ body }) => assert.equal(body.data.exercises[0].name, 'Chair squat'));
+  const failed = request(createPostgresApp({ generateAI: async () => { throw new Error('fixture provider detail'); } }));
+  await failed.post(`${root}/fitness-advice`).send({ question: 'How do I warm up?' }).expect(502)
+    .expect(({ body }) => assert.deepEqual(body, { success: false, error: 'AI generation is unavailable' }));
+  await api.post(`${root}/fitness-advice`).send({ question: 'How do I warm up?' }).expect(503);
+});
 
 before(async () => {
   assert.equal(typeof migrate, 'function', 'PostgreSQL migration entry point is missing');
@@ -456,14 +632,16 @@ test('concurrent nutrition logging and partial targets create one complete daily
     .expect(({ body }) => assert.deepEqual(body.data.targetNutrients, { calories: 2000, protein: 150, carbohydrates: 250, fats: 45 }));
 });
 
-test('the PostgreSQL preview refuses production startup and does not mount remaining Mongo workloads', async () => {
-  const production = spawnSync(process.execPath, ['server-postgres.js'], {
-    cwd: new URL('../', import.meta.url), env: { ...process.env, NODE_ENV: 'production' }, encoding: 'utf8',
-  });
-  assert.equal(production.status, 1);
-  assert.match(production.stderr, /preview is disabled outside local development and tests/);
-  for (const workload of ['ai-assistant/chat-history', 'testimonials']) {
-    await api.get(`${prefix}/${workload}`).expect(404);
+test('the PostgreSQL preview refuses production, Vercel and remote configurations', () => {
+  for (const [env, message] of [
+    [{ NODE_ENV: 'production' }, /preview is disabled outside local development and tests/],
+    [{ VERCEL: '1' }, /preview is disabled outside local development and tests/],
+    [{ DATABASE_URL: 'postgresql://example.invalid/fitlife_test' }, /requires a loopback DATABASE_URL/],
+  ]) {
+    const refused = spawnSync(process.execPath, ['server-postgres.js'], {
+      cwd: new URL('../', import.meta.url), env: { ...process.env, ...env }, encoding: 'utf8',
+    });
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, message);
   }
-  await api.post(`${prefix}/fitness-advice/advice`).expect(404);
 });

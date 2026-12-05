@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FiPlus, FiTrash2 } from 'react-icons/fi';
 import JournalLayout from '../components/JournalLayout';
 import JournalDialog from '../components/JournalDialog';
-import { generateWorkoutPlan, getExerciseRecommendations } from '../utils/geminiApi';
+import { generateWorkoutPlan, getExerciseRecommendations } from '../utils/aiTools';
 import CustomDropdown from '../components/CustomDropdown';
 import ApiService from '../utils/api';
 
