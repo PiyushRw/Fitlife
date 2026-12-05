@@ -22,13 +22,29 @@ export const AuthProvider = ({ children }) => {
   // Check if user is authenticated on app load
   useEffect(() => {
     const checkAuth = async () => {
+      let googleToken = null;
       try {
+        if (window.location.pathname === '/login') {
+          const params = new URLSearchParams(window.location.hash.slice(1));
+          if (params.has('google_token') || params.has('google_error')) {
+            window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
+            const expectedFlow = sessionStorage.getItem('fitlife_google_flow');
+            if (expectedFlow && params.get('flow') === expectedFlow) {
+              sessionStorage.removeItem('fitlife_google_flow');
+              googleToken = params.get('google_token');
+              if (googleToken) ApiService.setToken(googleToken);
+            }
+            if (!googleToken) setError('Google sign-in did not complete. Please try again or sign in with email.');
+          }
+        }
         if (ApiService.isAuthenticated()) {
           const userData = await ApiService.getProfile();
           setUser(userData);
+          if (googleToken) window.location.replace('/profile');
         }
       } catch {
         ApiService.logout();
+        if (googleToken) setError('Google sign-in did not complete. Please try again or sign in with email.');
       } finally {
         setLoading(false);
       }

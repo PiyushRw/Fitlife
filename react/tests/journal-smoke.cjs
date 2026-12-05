@@ -33,6 +33,11 @@ async function fits(page, locator) {
             : route.fulfill({ status: 401, json: { success: false, message: 'Fixture sign-in declined' } });
           case '/api/v1/auth/register': return success({token, user});
           case '/api/v1/auth/me': return success({user});
+          case '/api/v1/auth/google/start': {
+            const flow = target.searchParams.get('flow');
+            assert.match(flow, /^[\w-]{43}$/);
+            return route.fulfill({status: 302, headers: {location: `${origin}/login#google_token=${token}&flow=${flow}`}});
+          }
           case '/api/v1/workouts/exercises':
             exercisePayload = route.request().postDataJSON();
             return success({_id: 'fixture-exercise'});
@@ -66,7 +71,12 @@ async function fits(page, locator) {
       await page.getByRole('button', {name: 'Sign in', exact: true}).click();
       await page.getByRole('alert').filter({hasText: 'Invalid email or password'}).waitFor();
       assert.equal(await page.getByLabel('Email').inputValue(), 'fixture@example.invalid');
-      assert.equal(await page.getByRole('link', {name: 'Continue with Google'}).getAttribute('href'), `${origin}/api/v1/auth/google/start`);
+      await page.getByRole('button', {name: 'Continue with Google'}).click();
+      await page.waitForURL(`${origin}/profile`);
+      assert.equal(await page.evaluate(() => localStorage.getItem('fitlife_token')), token);
+      assert.equal(new URL(page.url()).hash, '');
+      await page.evaluate(() => localStorage.removeItem('fitlife_token'));
+      await page.goto(`${origin}/login`);
       await page.getByRole('link', {name: 'Create an account'}).click();
       await page.getByRole('heading', {name: 'Create an account'}).waitFor();
       await fits(page, page.getByLabel('Name', {exact: true}));

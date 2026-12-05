@@ -135,13 +135,6 @@ const allowedOrigins = [
   'http://localhost:3000'
 ];
 
-// Lightweight request logging in development (use morgan for detailed formats)
-if (process.env.NODE_ENV === 'development') {
-  app.use((req, res, next) => {
-    console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
-    next();
-  });
-}
 
 // Enable CORS for all routes
 app.use(cors({
@@ -199,12 +192,9 @@ const rateLimitConfig = {
 const apiLimiter = rateLimit(rateLimitConfig);
 app.use('/api/', apiLimiter);
 
-// Logging middleware
-if (process.env.NODE_ENV === 'development') {
-  app.use(morgan('dev'));
-} else {
-  app.use(morgan('combined'));
-}
+// OAuth authorization codes and state arrive in the query string, not the path.
+morgan.token('path', req => req.originalUrl.split('?')[0]);
+if (process.env.NODE_ENV !== 'test') app.use(morgan(':method :path :status :response-time ms'));
 
 // Health check endpoint (no database connection required)
 // Removed duplicate /api/health endpoint here; a more detailed one is defined later
@@ -381,12 +371,6 @@ app.get('/', (req, res) => {
     version: '1.0.0',
     documentation: `/api/${apiVersion}/docs`
   });
-});
-
-// Error handling middleware with more details
-app.use((req, res, next) => {
-  console.log(`Incoming request: ${req.method} ${req.url}`);
-  next();
 });
 
 app.use(notFound);
