@@ -218,6 +218,7 @@ body { background: var(--journal-bg); color: var(--journal-ink); accent-color: v
   .journal-cover, .landing-index, .auth-spread, .nutrition-overview { grid-template-columns: minmax(0, 1fr); }
   .journal-cover { min-height: 0; }
   .cover-copy { padding: 1.2rem; }
+  .cover-copy h1 { font-size: clamp(2.75rem, 11vw, 4rem); overflow-wrap: anywhere; }
   .cover-copy p { margin: .9rem 0; }
   .cover-photo { border-radius: 0 0 var(--journal-radius) var(--journal-radius); aspect-ratio: 16/8; }
   .cover-photo figcaption { right: .65rem; bottom: .65rem; }
