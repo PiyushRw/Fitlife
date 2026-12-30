@@ -19,6 +19,7 @@ async function fits(page, locator) {
       page.on('pageerror', error => errors.push(error.message));
       let exercisePayload;
       let planPayload;
+      let workoutPayload;
       let acceptLogin = false;
       let savedMealsUnavailable = false;
       const user = {_id: 'fixture-user', firstName: 'Fixture'};
@@ -33,9 +34,23 @@ async function fits(page, locator) {
             : route.fulfill({ status: 401, json: { success: false, message: 'Fixture sign-in declined' } });
           case '/api/v1/auth/register': return success({token, user});
           case '/api/v1/auth/me': return success({user});
+          case '/api/v1/auth/google/start': {
+            const flow = target.searchParams.get('flow');
+            assert.match(flow, /^[\w-]{43}$/);
+            return route.fulfill({status: 302, headers: {location: `${origin}/login#google_token=${token}&flow=${flow}`}});
+          }
           case '/api/v1/workouts/exercises':
             exercisePayload = route.request().postDataJSON();
             return success({_id: 'fixture-exercise'});
+          case '/api/v1/ai-assistant/public/exercise-recommendations':
+            assert.equal(route.request().postDataJSON().muscleGroup, 'legs');
+            return success({exercises: [{name: 'Fixture step up', instructions: 'Step slowly.'}]});
+          case '/api/v1/ai-assistant/public/workout-plan':
+            assert.ok(route.request().postDataJSON().goals.includes('Strength'));
+            return success({workoutPlan: {overview: {}, exercises: [{name: 'Fixture wall sit', instructions: 'Use the wall.', targetMuscles: ['quads'], sets: 2, reps: '8', restTime: '30 seconds'}]}});
+          case '/api/v1/workouts/ai-generate':
+            workoutPayload = route.request().postDataJSON();
+            return success({workout: {_id: 'fixture-workout'}, exercisesCount: 1});
           case '/api/v1/nutrition/plan-history': return success([{_id: 'plan-one', title: 'Fixture plan history', createdAt: '2026-01-01', goal: 'maintenance', targetCalories: 2000, macroSplit: {protein: 25}}]);
           case '/api/v1/ai-assistant/nutrition-recommendation':
             planPayload = route.request().postDataJSON();
@@ -66,7 +81,12 @@ async function fits(page, locator) {
       await page.getByRole('button', {name: 'Sign in', exact: true}).click();
       await page.getByRole('alert').filter({hasText: 'Invalid email or password'}).waitFor();
       assert.equal(await page.getByLabel('Email').inputValue(), 'fixture@example.invalid');
-      assert.equal(await page.getByRole('link', {name: 'Continue with Google'}).getAttribute('href'), `${origin}/api/v1/auth/google/start`);
+      await page.getByRole('button', {name: 'Continue with Google'}).click();
+      await page.waitForURL(`${origin}/today`);
+      assert.equal(await page.evaluate(() => localStorage.getItem('fitlife_token')), token);
+      assert.equal(new URL(page.url()).hash, '');
+      await page.evaluate(() => localStorage.removeItem('fitlife_token'));
+      await page.goto(`${origin}/login`);
       await page.getByRole('link', {name: 'Create an account'}).click();
       await page.getByRole('heading', {name: 'Create an account'}).waitFor();
       await fits(page, page.getByLabel('Name', {exact: true}));
@@ -75,6 +95,8 @@ async function fits(page, locator) {
       await page.getByLabel('Password', {exact: true}).fill('fixture-not-a-real-password');
       await page.getByRole('button', {name: 'Create account'}).click();
       await page.waitForURL(`${origin}/welcome`);
+      await page.getByRole('link', { name:'Personalize my plan' }).waitFor();
+      assert.equal(await page.getByRole('link',{name:'Go to Today'}).getAttribute('href'),'/today');
       assert.equal(await page.evaluate(() => localStorage.getItem('fitlife_token')), token);
       await page.evaluate(() => localStorage.removeItem('fitlife_token'));
       await page.goto(`${origin}/login`);
@@ -82,11 +104,11 @@ async function fits(page, locator) {
       await page.getByLabel('Email').fill('fixture@example.invalid');
       await page.getByLabel('Password', {exact: true}).fill('fixture-not-a-real-password');
       await page.getByRole('button', {name: 'Sign in', exact: true}).click();
-      await page.waitForURL(`${origin}/profile`);
+      await page.waitForURL(`${origin}/today`);
       assert.equal(await page.evaluate(() => localStorage.getItem('fitlife_token')), token);
 
       await page.goto(`${origin}/workout`);
-      await page.getByRole('heading', { name: 'Today’s workout', exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Training', exact: true }).waitFor();
       const journal = page.getByRole('navigation', {name: 'Training journal'});
       if (width < 700) {
         const account = page.getByRole('button', {name: 'Fixture', exact: true});
@@ -105,24 +127,44 @@ async function fits(page, locator) {
       await dialog.waitFor({state: 'hidden'});
       assert.ok(await add.evaluate(el => el === document.activeElement));
       await add.click();
-      await dialog.getByRole('button', {name: /Select Exercise/}).click();
-      await dialog.getByRole('option', {name: 'Barbell Squat', exact: true}).click();
+      await dialog.getByLabel('Exercise name').fill('squat');
+      await dialog.getByRole('button', {name: 'Barbell Squat', exact: true}).click();
       await dialog.getByLabel('Sets', {exact: true}).fill('2');
       await dialog.getByLabel('Reps', {exact: true}).fill('8');
       await dialog.getByRole('button', {name: 'Add to workout', exact: true}).click();
       await dialog.waitFor({state: 'hidden'});
       assert.equal(exercisePayload.name, 'Barbell Squat');
-      await page.getByRole('button', {name: 'Mark Barbell Squat done'}).click();
-      await page.getByLabel('Today’s weight lifted').fill('15');
-      await page.getByRole('button', {name: 'Log completion'}).click();
-      await page.getByRole('status').filter({hasText: 'Completed Barbell Squat'}).waitFor();
+      await page.getByLabel('Auto rest').selectOption('0');
+      await page.getByLabel('Weight (kg)').fill('15');
+      await page.getByRole('button', {name: 'Log set'}).click();
+      await page.getByRole('button', {name: 'Log set'}).click();
+      await page.getByText('2 / 2 sets').waitFor();
+      await page.getByRole('button', {name: 'Finish workout'}).click();
+      await page.getByText('Exercise library', {exact: true}).click();
       await page.getByRole('button', {name: /Muscle Group/}).press('ArrowDown');
       await page.getByRole('option', {name: 'Legs', exact: true}).click();
       await page.getByRole('button', {name: /Subgroup/}).press('ArrowDown');
       await page.getByRole('option', {name: 'Quads', exact: true}).click();
-      await page.getByRole('button', {name: /Select Exercise/}).press('ArrowDown');
-      await page.getByRole('option', {name: 'Leg Press', exact: true}).click();
-      assert.equal(await page.locator('iframe[title="Leg Press Demo Video"]').count(), 1);
+      await page.getByRole('button', {name: 'Leg Press', exact: true}).press('Enter');
+      const videoSearch = async exercise => {
+        const section = page.getByRole('region', { name: 'Exercise videos' });
+        await section.getByRole('heading', { name: `Videos for ${exercise}`, exact: true }).waitFor();
+        const url = new URL(await section.getByRole('link', { name: 'Search on YouTube' }).getAttribute('href'));
+        assert.equal(url.origin, 'https://www.youtube.com');
+        assert.ok(url.searchParams.get('search_query').toLowerCase().includes(exercise.toLowerCase()));
+      };
+      await videoSearch('Leg Press');
+      await page.getByText('AI workout ideas', {exact: true}).click();
+      await page.getByRole('button', {name: 'AI Recommendations'}).click();
+      await videoSearch('Fixture step up');
+      await page.getByRole('button', {name: 'AI Preferences'}).click();
+      const preferences = page.getByRole('dialog', {name: 'AI workout preferences'});
+      await preferences.getByRole('button', {name: 'Strength', exact: true}).click();
+      const saved = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/workouts/ai-generate');
+      await preferences.getByRole('button', {name: 'Generate AI Workout'}).click();
+      assert.equal((await saved).status(), 200);
+      assert.equal(workoutPayload.aiWorkoutData.exercises[0].name, 'Fixture wall sit');
+      await videoSearch('Fixture wall sit');
       await journal.getByRole('link', {name: 'Nutrition'}).press('Enter');
       await page.waitForURL(`${origin}/nutrition`);
       await page.getByRole('heading', {name: 'Today’s nutrition', exact: true}).waitFor();

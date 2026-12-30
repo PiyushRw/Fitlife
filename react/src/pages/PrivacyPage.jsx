@@ -11,6 +11,9 @@ const PrivacyPage = () => {
       title: "Information We Collect",
       content: (
         <div className="space-y-4">
+          <p>Senior Wellbeing stores the settings, reminders and dated entries you save with your account. Training syncs completed sets and partial progress separately from optional Coach reports.</p>
+          <p>The floating Guide processes questions on FitLife’s server and keeps the conversation in this tab. With permission, fixed navigation labels can go to Gemini. Questions, health entries and chat history are not included in those calls. Guide selections can appear in browser history.</p>
+          <p>AI Companion text conversations are saved on this device and, when signed in, in your account. Use Clear history there to remove them. Uploading a workout photo is separate: sending it requests external image analysis.</p>
           <p>We collect information to provide better services to all our users. The types of information we collect include:</p>
           <ul className="list-disc pl-6 space-y-2">
             <li><strong>Personal Information:</strong> Name, email, date of birth, and contact details</li>
@@ -18,6 +21,16 @@ const PrivacyPage = () => {
             <li><strong>Device Information:</strong> Device type, operating system, and unique device identifiers</li>
             <li><strong>Usage Data:</strong> How you interact with our services and features</li>
           </ul>
+        </div>
+      )
+    },
+    {
+      icon: <FaShieldAlt className="text-2xl" />,
+      title: "Form Coach Camera and Workout History",
+      content: (
+        <div className="space-y-4">
+          <p>Form Coach asks for camera permission when you start it. It processes camera frames and pose landmarks on your device; FitLife does not record, upload, or store them.</p>
+          <p>If you sign in and choose to save a session, FitLife stores the workout summary with your account. This includes duration, recognized exercises, counts, hold time, and form cues, not images or landmarks. You can log workouts manually without granting camera access.</p>
         </div>
       )
     },
@@ -92,13 +105,13 @@ const PrivacyPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#0A0A0A] to-[#1A1A1A] text-white p-6">
-      <div className="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <h1 className="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-[#36CFFF] to-[#62E0A1] mb-4">
+    <main className="journal-wrap journal-page journal-reading">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="journal-page-title">
+          <h1>
             Privacy Policy
           </h1>
-          <p className="text-lg text-gray-400 max-w-3xl mx-auto">
+          <p className="text-lg text-[var(--journal-muted)] max-w-3xl mx-auto">
             Last updated: August 1, 2025
           </p>
         </div>
@@ -107,14 +120,15 @@ const PrivacyPage = () => {
           {privacySections.map((section, index) => (
             <div 
               key={index}
-              className={`bg-[#1E1E1E] rounded-xl overflow-hidden transition-all duration-300 ${expandedSection === index ? 'ring-2 ring-[#62E0A1]' : ''}`}
+              className={`bg-[var(--journal-panel)] rounded-xl transition-all duration-300 ${expandedSection === index ? 'ring-2 ring-[var(--journal-accent)]' : ''}`}
             >
               <button
                 onClick={() => toggleSection(index)}
-                className="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-[#2A2A2A] transition-colors"
+                aria-expanded={expandedSection === index}
+                className="w-full px-4 py-4 text-left gap-3 flex items-center justify-between hover:bg-[var(--journal-raised)] transition-colors"
               >
                 <div className="flex items-center">
-                  <span className="text-[#62E0A1] mr-4">
+                  <span className="text-[var(--journal-accent)] mr-4">
                     {section.icon}
                   </span>
                   <h2 className="text-xl font-semibold">
@@ -125,7 +139,7 @@ const PrivacyPage = () => {
               </button>
               
               {expandedSection === index && (
-                <div className="px-6 pb-6 pt-2 text-gray-300">
+                <div className="px-6 pb-6 pt-2 text-[var(--journal-muted)]">
                   {section.content}
                 </div>
               )}
@@ -136,16 +150,16 @@ const PrivacyPage = () => {
         <div className="mt-16 text-center">
           <Link 
             to="/" 
-            className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-[#36CFFF] to-[#62E0A1] text-black font-semibold rounded-full hover:from-[#62E0A1] hover:to-[#F2B33D] transition-all duration-300 shadow-lg"
+            className="bg-[var(--journal-accent)] inline-flex items-center px-6 py-3 text-[var(--journal-accent-ink)] font-semibold rounded-full transition-all duration-300 shadow-lg hover:bg-[var(--journal-hover)]"
           >
             ← Back to Home
           </Link>
-          <p className="text-sm text-gray-500 mt-6">
-            Questions about our privacy practices? <Link to="/contact" className="text-[#62E0A1] hover:underline">Contact our privacy team</Link>
+          <p className="text-sm text-[var(--journal-muted)] mt-6">
+            Questions about our privacy practices? <Link to="/contact" className="text-[var(--journal-accent)] hover:underline">Contact our privacy team</Link>
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

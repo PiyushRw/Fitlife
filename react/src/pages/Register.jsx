@@ -80,17 +80,15 @@ const Register = () => {
     try {
       const result = await register(formData);
       if (result?.success) {
-        // Navigate to welcome page instead of login
-        navigate('/welcome');
+        navigate(result.data?.user?.isAdmin === true ? '/admin' : '/welcome', { replace: true });
       }
     } catch (err) {
       // Error is already handled in the AuthContext
-      console.error('Registration error:', err);
       // Use the error from auth context if available
       if (authError) {
         setError(authError);
       } else {
-        setError('An unexpected error occurred. Please try again.');
+        setError(err.message || 'An unexpected error occurred. Please try again.');
       }
     }
   };

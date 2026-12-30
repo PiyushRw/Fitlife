@@ -1,0 +1,15 @@
+# FitLife Form Coach
+
+Open **Workouts → Form Coach → Start camera** from localhost or HTTPS. Keep your whole body and the relevant joints in view. Auto detect is the default; the manual exercise picker is available when similar motions are hard to distinguish. For deployment, the current FitLife PostgreSQL API preview still refuses hosted runtime configuration; the hosted cutover is separate.
+
+## How it works
+
+- The browser lazily loads a worker using MediaPipe Tasks Vision 0.10.32 and the versioned Pose Landmarker Lite model. The worker transfers frames within the browser only, keeps at most one frame in flight, and adjusts capture size and frequency. The first run needs network access to fetch the pinned WASM from jsDelivr and the model from Google storage. No camera frames are sent to either host. A restrictive CSP must allow the worker bootstrap (`blob:`), worker bundle, and the model and WASM resource origins.
+- `recognizer.js` evaluates pose and motion signals over a time window. It abstains on uncertain or poorly framed movement and applies a dwell period before switching. `exercise-rules.js` and `engine.js` apply exercise-specific view and visibility gates, then smoothed joint angles and transitions to count complete and incomplete reps. Planks measure qualified hold time instead of reps. Each movement keeps its own metrics across switches. The recognizer can be replaced without changing camera inference or the UI.
+- The interface draws a skeleton, displays observable cues, and can speak them with a cooldown. Manual logging remains usable without a camera. Form Coach is an estimate: depth, rotation, occlusion, assistive equipment and camera angle can make feedback unreliable. It is not a trainer or a medical device. FitLife does not display an accuracy percentage.
+- Saving is opt-in and requires a signed-in account. The PostgreSQL migration `202612060004_form_coach.sql` adds private session summaries; it does not store video, images, or landmarks. Run `npm run migrate:postgres` from `backend` only after explicitly setting the intended `DATABASE_URL` in the same shell. Restart the backend and check `/api/health/db`.
+- Exercise videos use equipment and cue context. A server-only `YOUTUBE_API_KEY` enables provider-verified results; otherwise the UI provides a contextual YouTube search link. The coach and video search do not require Gemini. See [PostgreSQL setup](../backend/POSTGRES-MIGRATION.md) for runtime grants and provider limits.
+
+## Reproduce verification
+
+From `react`, run `npm run lint`, `npm run build`, `node --test tests/form-coach-engine.test.js`, and `node tests/form-coach-smoke.cjs`. Add `--real-model` to the last command to run the actual MediaPipe model on Chromium’s synthetic camera stream. That check demonstrates model initialization and frame processing, not human-motion accuracy. Run the backend unit and PostgreSQL suites only against a disposable local fixture. The project currently provides a dark theme; there is no separate light theme to validate.

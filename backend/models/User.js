@@ -21,16 +21,17 @@ const userSchema = new mongoose.Schema({
     unique: true,
     lowercase: true,
     match: [
-      /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+      /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/,
       'Please enter a valid email'
     ]
   },
   password: {
     type: String,
-    required: [true, 'Password is required'],
+    required: [function() { return !this.googleSubject; }, 'Password is required'],
     minlength: [6, 'Password must be at least 6 characters'],
     select: false
   },
+  googleSubject: { type: String, unique: true, sparse: true, select: false },
   profilePicture: {
     type: String,
     default: ''
@@ -162,13 +163,14 @@ userSchema.pre('save', async function(next) {
 
 // Method to compare password
 userSchema.methods.matchPassword = async function(enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
+  return typeof enteredPassword === 'string' && !!this.password && bcrypt.compare(enteredPassword, this.password);
 };
 
 // Method to get public profile
 userSchema.methods.getPublicProfile = function() {
   const userObject = this.toObject();
   delete userObject.password;
+  delete userObject.googleSubject;
   delete userObject.__v;
   return userObject;
 };

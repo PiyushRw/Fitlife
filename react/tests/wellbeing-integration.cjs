@@ -1,0 +1,56 @@
+const {createRequire}=require('node:module');
+const load=createRequire(process.cwd()+'/package.json');
+const {chromium}=load('playwright');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const database=new URL(process.env.FITLIFE_TEST_DATABASE_URL);
+assert.ok(['127.0.0.1','localhost'].includes(database.hostname));
+assert.equal(database.pathname,'/fitlife_test');
+assert.equal(database.search,'');
+Object.assign(process.env,{DATABASE_URL:database.href,NODE_ENV:'test',JWT_SECRET:crypto.randomUUID(),GEMINI_API_KEY:'',YOUTUBE_API_KEY:''});
+(async()=>{
+const {preview}=await import(pathToFileURL(load.resolve('vite')));
+const {createPostgresApp}=await import(pathToFileURL(process.cwd()+'/../backend/postgres/app.js'));
+const {closeDatabase}=await import(pathToFileURL(process.cwd()+'/../backend/postgres/database.js'));
+const api=createPostgresApp().listen(0,'127.0.0.1'); await new Promise(resolve=>api.once('listening',resolve));
+const origin='http://127.0.0.1:4177';let web, browser;
+try {
+web=await preview({configFile:false,envDir:false,preview:{host:'127.0.0.1',strictPort:true,port:4177,proxy:{'/api':'http://127.0.0.1:'+api.address().port}}});
+assert.equal((await (await fetch(origin+'/api/health/db')).json()).status,'ready');
+browser=await chromium.launch(); const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(8000);
+const errors=[]; page.on('pageerror',e=>errors.push(e.name));page.on('response',r=>{if(r.url().startsWith(origin+'/api/')&&r.status()>=400)errors.push([new URL(r.url()).pathname,r.status()])});
+await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+await page.goto(origin+'/register');await page.locator('#auth-name').fill('QA Runner');await page.locator('#auth-email').fill(crypto.randomUUID()+'@example.test');await page.locator('#auth-password').fill(crypto.randomUUID()+'Ab9!');await page.getByRole('button',{name:'Create account'}).click();await page.waitForURL(origin+'/welcome');
+await page.getByRole('link',{name:'Go to Today'}).click();
+await page.getByRole('button',{name:'Plan week'}).waitFor();
+await page.getByText('Open diary').waitFor();await page.locator('.ath-intake strong').waitFor();
+await page.goto(origin+'/progress');await page.getByText('Save a coaching session',{exact:false}).waitFor();
+await page.getByText('Form Coach history',{exact:true}).click();await page.getByText('No saved coach sessions yet.').waitFor();
+await page.getByRole('navigation',{name:'Training journal'}).getByRole('link',{name:'Form Coach'}).click();await page.getByRole('button',{name:'Start camera'}).waitFor();await page.keyboard.press('Escape');
+await page.goto(origin+'/workout');
+const btn=name=>page.getByRole('button',{name,exact:true});
+await page.getByText('Training synced').waitFor();
+await btn('Add exercise').click();await page.getByLabel('Exercise name').fill('Squat');await btn('Add to workout').click();
+await btn('Log set').click();await page.getByText('Training synced').waitFor();
+await page.evaluate(()=>{for(const k of Object.keys(localStorage))if(k!=='fitlife_token')localStorage.removeItem(k)});
+await page.reload();await page.getByText('Training synced').waitFor();await btn('Resume workout').click();
+assert.equal(await page.getByRole('progressbar').getAttribute('value'),'1');console.log('PASS restored set from PostgreSQL after clearing browser workout cache');
+await page.goto(origin+'/profile');await page.getByRole('button',{name:'Edit profile'}).waitFor();
+const ask=async text=>{
+ await btn('AI assistant').click();const field=page.getByRole('dialog').getByLabel('Your message');await field.fill(text);await field.press('Enter');
+ await page.locator('.guide-feedback').waitFor();
+};
+await ask('Show me exercises suitable for my grandmother');await page.locator('#senior-exercises.guide-focus').waitFor();await btn('Dismiss').click();
+await ask('What fruits are suitable for someone with high blood pressure?');await page.locator('#natural-results.guide-focus').waitFor();
+assert.match(await page.locator('.guide-feedback').innerText(),/DASH/);await btn('Answer & sources').click();
+assert.ok(await page.getByRole('log').locator('.guide-source').count()>=2);await page.keyboard.press('Escape');await btn('Dismiss').click();
+await ask('Where can I track my water intake? Prefill 250 ml');await page.locator('#hydration.guide-focus').waitFor();await btn('Dismiss').click();
+assert.equal(await page.getByLabel('Water to add').inputValue(),'250');await btn('Add water').click();await page.getByText('Water saved.',{exact:true}).waitFor();
+await ask('Show me my progress this month');await page.locator('#progress-period.guide-focus').waitFor();assert.equal(await page.locator('#progress-period select').inputValue(),'month');
+await btn('Undo navigation').click();await page.locator('#hydration').getByText('250 ml',{exact:true}).waitFor();
+await ask('Find squat');await page.locator('#exercise-library.guide-focus').waitFor();assert.equal(await page.getByLabel('Search exercises').inputValue(),'squat');await btn('Dismiss').click();
+await ask('Add squat');await page.locator('#exercise-editor').waitFor();assert.equal(await page.locator('#exercise-editor').inputValue(),'squat');await page.keyboard.press('Escape');
+console.log('PASS integrated senior, DASH, citations, water prefill+save+restore, monthly filter, undo & modal');
+assert.deepEqual(errors,[]);console.log('PASS real browser -> Express -> PostgreSQL: registration, session reload, private empty history, coach open/close, profile');
+}finally{await browser?.close();web?.httpServer.close();api.close();await closeDatabase()}
+})().catch(e=>{console.error(e);process.exitCode=1});

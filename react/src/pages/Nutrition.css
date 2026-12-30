@@ -1,0 +1,75 @@
+.nutrition-page .journal-main { container-type: inline-size; }
+.nutrition-page .journal-panel h2,
+.nutrition-page .journal-disclosure-panel > summary {
+  color: var(--journal-ink);
+  font: 700 1.65rem/1.1 var(--journal-display);
+  text-transform: uppercase;
+  letter-spacing: .01em;
+}
+.nutrition-page .journal-disclosure-panel > summary { font-size: 1.3rem; }
+.nutrition-page .journal-disclosure-panel > summary:hover { color: var(--journal-accent); }
+.nutrition-page .nutrition-totals { background: var(--journal-bg); }
+.nutrition-page .nutrition-metrics {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 3cqi, 2rem);
+  margin-top: 1rem;
+}
+.nutrition-page .nutrition-metric {
+  display: grid;
+  align-content: end;
+  gap: .5rem;
+  color: var(--journal-muted);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.nutrition-page .nutrition-metric strong {
+  font: 700 clamp(2rem, 4cqi, 3rem)/1 var(--journal-display);
+  color: var(--journal-ink);
+}
+.nutrition-page .nutrition-metric:first-child strong { color: var(--journal-accent); font-size: clamp(3rem, 6cqi, 4.5rem); }
+.nutrition-page .nutrition-metric progress { width: 100%; height: .4rem; }
+.nutrition-page .nutrition-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(19rem, 1fr);
+  gap: 1.5rem;
+}
+.nutrition-page .nutrition-diary > :last-child { margin-top: 1.1rem; }
+.nutrition-page .nutrition-diary li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: .75rem;
+  padding-block: .8rem;
+  border-top: 1px solid var(--journal-line);
+  overflow-wrap: anywhere;
+}
+.nutrition-page .nutrition-diary .meal-kind { grid-column: 1; }
+.nutrition-page .nutrition-diary li span:last-child {
+  grid-area: 1 / 2 / 3;
+  font-variant-numeric: tabular-nums;
+  color: var(--journal-muted);
+}
+.nutrition-page .nutrition-quick {
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--journal-line);
+}
+.nutrition-page .nutrition-quick fieldset { margin-top: 1rem; min-width: 0; }
+.nutrition-page .nutrition-fields { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .65rem; margin-block: .65rem; }
+.nutrition-page .nutrition-quick label { display: grid; gap: .3rem; color: var(--journal-muted); font-size: .8125rem; align-content: end; }
+.nutrition-page .nutrition-quick .journal-field { font-size: 1rem; padding-inline: .5rem; }
+.nutrition-page .nutrition-quick summary { cursor: pointer; font-size: .875rem; color: var(--journal-accent); padding-block: .65rem; min-height: 44px; }
+.nutrition-page .nutrition-quick button { width: 100%; }
+.nutrition-page .meal-entry > div { min-width: 0; }
+.nutrition-page .meal-entry button { flex-shrink: 0; }
+.nutrition-page [role='status'] { overflow-wrap: anywhere; }
+.nutrition-page [role='status']:empty { margin: 0; }
+
+@container (max-width: 42rem) {
+  .nutrition-page .nutrition-spread { grid-template-columns: minmax(0, 1fr); }
+  .nutrition-page .nutrition-quick { border: 0; padding: 0; border-top: 1px solid var(--journal-line); padding-top: 1.25rem; }
+  .nutrition-page .nutrition-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nutrition-page .nutrition-metric:first-child strong { font-size: 2rem; }
+  .nutrition-page .nutrition-metric dd { display: grid; gap: .2rem; }
+}

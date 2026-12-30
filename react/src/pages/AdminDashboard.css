@@ -1,0 +1,29 @@
+.admin-console { min-height: 100dvh; color: var(--journal-ink); }
+.admin-console .journal-wrap { max-width: 68rem; }
+.admin-bar { border-bottom: 1px solid var(--journal-control); background: var(--journal-panel); }
+.admin-bar-inner, .admin-bar nav, .admin-pagination, .admin-message {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .65rem;
+}
+.admin-bar-inner { justify-content: space-between; padding-block: .65rem; }
+.admin-brand { font-size: 1.15rem; font-weight: 800; }
+.admin-brand span { margin-inline-start: .55rem; color: var(--journal-muted); font-size: .85rem; font-weight: 600; }
+.admin-main { padding-block: clamp(1.6rem, 5vw, 4rem); }
+.admin-main h1 { font: 700 clamp(2.3rem, 6vw, 4.5rem)/1.06 var(--journal-display); overflow-wrap: anywhere; margin-block: .2rem .6rem; }
+.admin-main h2 { font-size: 1.2rem; font-weight: 750; margin-bottom: .55rem; }
+.admin-main .journal-notice { min-height: 1.5em; }
+.admin-block { margin-top: clamp(1rem, 3vw, 2rem); }
+.admin-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .55rem; }
+.admin-metrics div { background: var(--journal-raised); border: 1px solid var(--journal-line); border-radius: var(--journal-radius); padding: .75rem; }
+.admin-metrics dt { color: var(--journal-muted); font-size: .82rem; }
+.admin-metrics dd { color: var(--journal-accent); font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.admin-list { margin-top: .8rem; }
+.admin-account, .admin-event { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .55rem 1rem; align-items: center; border-top: 1px solid var(--journal-line); padding-block: .65rem; color: var(--journal-muted); font-size: .9rem; overflow-wrap: anywhere; }
+.admin-account { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(5.5rem, auto); }
+.admin-account button { justify-self: start; }
+.admin-account button[aria-disabled='true'] { opacity: .6; cursor: wait; }
+.admin-label { color: var(--journal-ink); font-weight: 700; }
+.admin-pagination { margin-top: .7rem; color: var(--journal-muted); font-size: .85rem; }
+.admin-block .journal-empty { margin-top: .6rem; }
+@media (max-width: 38rem) {
+  .admin-account, .admin-event { grid-template-columns: minmax(0, 1fr); }
+}

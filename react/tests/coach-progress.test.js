@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as j from '../src/pages/journalSession.js';
+const row = name => ({name,id:name,sets:2,reps:2,logs:[]});
+const plan = {day:j.localDay(),restSeconds:30,history:[],exercises:['Push-Ups','Barbell Squat','Plank'].map(row)};
+test('coach consumes each full rep once, preserves partials and handles a switch', () => {
+  const observe = j.createCounter();
+  const delta = observe('squat',{reps:1,incompleteReps:3});
+  assert.equal(delta,1);
+  assert.equal(observe('squat',{reps:1}),0);
+  const part = j.credit(plan,'squat',delta,1000);
+  assert.equal(part.exercises[1].partial,1);
+  assert.equal(part.exercises[0].logs.length,0);
+  const done = j.credit(part,'squat',observe('squat',{reps:2}),2000);
+  assert.equal(done.restUntil,32000);
+  assert.equal(done.exercises[1].logs[0].weight,null);
+  assert.equal(j.credit(done,'push-up',1,3000),done);
+  const next = j.credit(done,'push-up',1,33000);
+  assert.equal(next.exercises[0].partial,1);
+  assert.equal(j.undoCredit(next,'push-up').exercises[0].partial,0);
+  assert.equal(j.undoCredit(done,'squat').exercises[1].partial,1);
+  assert.equal(j.undoCredit(done,'squat').restUntil,null);
+});
+test('whole qualified plank seconds, cap at the plan and never auto-add', () => {
+  const observe = j.createCounter();
+  assert.equal(observe('plank',{holdSeconds:0.9}),0);
+  assert.equal(observe('plank',{holdSeconds:1.1}),1);
+  assert.equal(j.credit(plan,'lunge',2),plan);
+  const end = j.credit({...plan,restSeconds:0},'plank',9);
+  assert.equal(end.exercises[2].logs.length,2);
+  assert.equal(j.credit(end,'plank',2),end);
+  assert.equal(j.movement('Side Plank'),undefined);
+  assert.equal(j.movement('Dumbbell Shoulder Press'),'shoulder-press');
+});

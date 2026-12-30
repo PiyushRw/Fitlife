@@ -75,13 +75,13 @@ const Login = () => {
       const result = await login(formData);
       if (result?.success) {
         // Show success message and redirect
-        navigate('/profile', { 
-          state: { message: 'Login successful! Welcome back.' } 
+        navigate(result.data?.isAdmin === true ? '/admin' : '/today', {
+          replace: true,
+          state: { message: 'Login successful! Welcome back.' }
         });
       }
     } catch (err) {
       // Error is already handled in the AuthContext
-      console.error('Login error:', err);
       // Use the error from auth context if available
       if (authError) {
         setError(authError);

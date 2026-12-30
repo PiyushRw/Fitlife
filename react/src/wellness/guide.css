@@ -1,0 +1,12 @@
+.journal-icon.journal-assistant { width:3rem; height:3rem; border-radius:50%; background:var(--journal-accent); color:var(--journal-accent-ink,#152012); box-shadow:0 3px 16px #0003; bottom:calc(1rem + env(safe-area-inset-bottom)); }
+.guide-feedback { position:fixed; right:1rem; bottom:calc(4.6rem + env(safe-area-inset-bottom)); z-index:41; width:min(26rem,100vw - 2rem); background:var(--journal-panel); color:var(--journal-ink); border:1px solid var(--journal-line); padding:1rem; box-shadow:0 10px 32px #0003; border-radius:.75rem; }
+.guide-feedback p { max-height:15dvh; overflow:auto; margin:.4rem 0; line-height:1.45; }
+.guide-feedback div {display:flex;flex-wrap:wrap;gap:.8rem;}
+.guide-feedback button,.guide-source {color:var(--journal-accent); text-decoration:underline; text-underline-offset:.24em; font-weight:600; font-size:.9rem; min-height:44px; display:flex; align-items:center; }
+.guide-consent {display:flex;gap:.7rem;align-items:flex-start;line-height:1.45;font-size:.9rem;margin:.5rem 0;}
+.guide-consent input {flex:none;width:1.3rem;height:1.3rem;accent-color:var(--journal-accent);}
+.guide-focus {outline:3px solid var(--journal-accent)!important; outline-offset:4px; scroll-margin:7rem;}
+.guide-period {display:flex;align-items:center;gap:1rem;max-width:24rem;}
+.guide-bars label {display:grid;grid-template-columns:5rem 1fr 4rem; gap:.6rem;align-items:center;margin:.5rem 0;}
+.guide-bars progress {width:100%;accent-color:var(--journal-accent);}
+@media(max-width:760px){.journal-icon.journal-assistant{bottom:calc(5rem + env(safe-area-inset-bottom));right:.7rem} .guide-feedback{bottom:calc(8.6rem + env(safe-area-inset-bottom));font-size:.9rem;padding:.75rem}.guide-feedback div{gap:.6rem}.guide-feedback p{max-height:10dvh}.guide-feedback button{font-size:.82rem}}

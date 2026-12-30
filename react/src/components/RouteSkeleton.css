@@ -1,0 +1,51 @@
+.fitlife-skeleton { position: relative; min-width: 0; }
+.fitlife-skeleton-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.fitlife-skeleton-piece {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: .8rem;
+  border-radius: .3rem;
+  background: var(--journal-control);
+  animation: fitlife-skeleton-pulse 1.5s ease-in-out 2 alternate;
+}
+.fitlife-skeleton-short { width: min(60%, 9rem); }
+.fitlife-skeleton-value { width: min(75%, 12rem); height: 2rem; }
+.fitlife-skeleton-avatar, .fitlife-skeleton-photo { width: 3rem; height: 3rem; border-radius: 50%; }
+.fitlife-skeleton-photo { width: 7rem; height: 7rem; justify-self: center; }
+.fitlife-skeleton-rows, .fitlife-skeleton-card, .fitlife-skeleton-identity > div { display: grid; gap: .7rem; }
+.fitlife-skeleton-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  min-height: 2.5rem;
+  border-bottom: 1px solid var(--journal-line);
+}
+.fitlife-skeleton-row:last-child { border-bottom: 0; }
+.fitlife-skeleton-row > :last-child { justify-self: end; }
+.fitlife-skeleton-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0 1rem; }
+.fitlife-skeleton-profile-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fitlife-skeleton-identity, .fitlife-skeleton-settings { display: grid; gap: 1rem; align-items: center; }
+.fitlife-skeleton-identity { grid-template-columns: auto minmax(0, 1fr); }
+.fitlife-skeleton-settings { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+.auth-binding .fitlife-skeleton-piece + .fitlife-skeleton-piece { margin-top: 1rem; }
+.auth-entry > .fitlife-skeleton { margin-top: 1.5rem; }
+
+@keyframes fitlife-skeleton-pulse {
+  from { opacity: 1; }
+  to { opacity: .55; }
+}
+@media (max-width: 767px) {
+  .fitlife-skeleton-settings, .fitlife-skeleton-profile-cards { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fitlife-skeleton-piece { animation: none; }
+}

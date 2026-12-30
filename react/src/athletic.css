@@ -1,0 +1,70 @@
+:root { --journal-bg:#101214; --journal-panel:#191c1e; --journal-raised:#222629; --journal-line:#34393b; --journal-radius:.8rem; }
+.journal-header { background: var(--journal-bg); }
+.journal-header-compact .header-grid { grid-template-columns:auto 1fr auto; gap:1rem; }
+.journal-brand strong { font-style:italic; letter-spacing:-.055em; }
+.ath-nav, .ath-nav a, .ath-companion { display:flex; align-items:center; justify-content:center; }
+.ath-nav { gap:clamp(.45rem,2vw,2.25rem); }
+.ath-nav a, .ath-companion { min-height:44px; font-weight:600; font-size:.89rem; gap:.45rem; color:var(--journal-muted); }
+.ath-nav a[aria-current], .ath-nav a:hover, .ath-companion:hover, .ath-companion.active { color:var(--journal-accent); }
+.ath-nav svg { width:1.15rem; height:1.15rem; }
+.journal-header-compact .account-toggle { max-width:clamp(7rem,12vw,11rem); }
+.journal-wrap.journal-workspace { display:block; max-width:72rem; padding-top:clamp(1.3rem,3vw,2.6rem); }
+.journal-workspace .journal-page-title { align-items:center; margin-bottom:1.6rem; }
+.journal-workspace .journal-page-title h1 { text-transform:uppercase; font-size:clamp(2.6rem,5vw,4.2rem); }
+.journal-workspace .journal-page-title time { color:var(--journal-muted); }
+.ath-spread { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(18rem,1fr); gap:clamp(1.5rem,4vw,4rem); }
+.ath-photo { background:linear-gradient(0deg,rgba(5,8,9,.95),rgba(5,8,9,.54) 54%,rgba(5,8,9,.12)),url('./assets/images/workout-hero.webp') center 46%/cover; padding:clamp(1.15rem,3vw,2.55rem); border-radius:1rem; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; min-height:23rem; }
+.ath-photo h2 { font:700 clamp(2.5rem,4.9vw,4.75rem)/.98 var(--journal-display); text-transform:uppercase; max-width:16ch; overflow-wrap:anywhere; margin:.5rem 0; text-wrap:balance; }
+.ath-photo > div { display:flex; flex-wrap:wrap; gap:.65rem; margin-top:1.2rem; }
+.ath-intake { display:grid; gap:1rem; align-content:center; }
+.ath-intake > div,.ath-calendar > div,.ath-move,.ath-links a,.ath-option { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+.ath-intake > div { flex-wrap:wrap; font-size:.9rem; font-variant-numeric:tabular-nums; }
+.ath-intake p { color:var(--journal-muted); }
+.ath-intake strong,.ath-review dd { font:700 clamp(2.2rem,4vw,3.6rem)/1 var(--journal-display); color:var(--journal-ink); }
+.ath-intake progress { width:100%; height:.38rem; display:block; border:0; border-radius:1rem; overflow:hidden; }
+.ath-intake progress::-webkit-progress-bar { background:var(--journal-line); }
+.ath-intake progress::-webkit-progress-value { background:var(--journal-accent); }
+.ath-intake h2,.ath-calendar h2,.ath-review h2,.ath-identity h2 { font-size:1.45rem; font-weight:700; letter-spacing:-.035em; }
+.ath-calendar { margin-top:2.25rem; padding-top:1.5rem; border-top:1px solid var(--journal-line); }
+.ath-calendar ol { display:grid; grid-template-columns:repeat(7,1fr); margin:1.2rem 0; }
+.ath-calendar li { display:grid; text-align:center; padding:.8rem .25rem; gap:.45rem; color:var(--journal-muted); font-size:.82rem; }
+.ath-calendar li b { font:700 2rem/1 var(--journal-display); color:var(--journal-ink); }
+.ath-calendar li[aria-current] { border-radius:.75rem; background:var(--journal-raised); }
+.ath-calendar li[aria-current] b { color:var(--journal-accent); }
+.ath-option select { width:58%; }
+.ath-review { margin-block:1.5rem; }
+.ath-review dl { display:flex; gap:clamp(1rem,6vw,6rem); font-size:.85rem; color:var(--journal-muted); padding-block:2rem; }
+.ath-review dd { margin-top:.55rem; }
+.ath-move,.ath-links a { border-bottom:1px solid var(--journal-line); padding:1rem 0; text-transform:capitalize; }
+.ath-review a { margin-top:1.5rem; }
+.ath-identity { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; margin:2rem 0; }
+.ath-identity > div { margin-right:auto; overflow-wrap:anywhere; min-width:0; }
+.ath-identity > span,.ath-identity img { display:grid; place-items:center; border-radius:50%; width:4rem; height:4rem; object-fit:cover; background:var(--journal-raised); color:var(--journal-accent); font:700 2rem var(--journal-display); }
+.ath-links { margin-bottom:2rem; }
+.ath-links a:hover { color:var(--journal-accent); }
+@media(max-width:1150px){ .ath-companion {display:none} .journal-popover .compact-companion {display:flex} }
+@media(max-width:950px){
+  .journal-header-compact .header-grid { grid-template-columns:1fr auto; min-height:4rem; }
+  .ath-nav { position:fixed; inset:auto 0 0; z-index:35; display:grid; grid-template-columns:repeat(5,1fr); padding:.35rem 0 calc(.35rem + env(safe-area-inset-bottom)); gap:0; background:var(--journal-bg); border-top:1px solid var(--journal-line); }
+  .ath-nav a { flex-direction:column; gap:.22rem; min-height:3.3rem; font-size:clamp(.67rem,2.9vw,.8rem); }
+  html:has(.ath-nav) { scroll-padding-bottom:6rem; }
+  body:has(.ath-nav) { padding-bottom:calc(4.4rem + env(safe-area-inset-bottom)); }
+}
+@media(max-width:750px){
+  .ath-spread { grid-template-columns:minmax(0,1fr); }
+  .ath-photo { min-height:19rem; }
+  .ath-calendar ol { display:block; }
+  .ath-calendar li { grid-template-columns:3rem 2rem 1fr; align-items:center; text-align:left; padding:.65rem 1rem; }
+  .ath-calendar li b { font-size:1.4rem; }
+  .ath-calendar li span:last-child { text-align:right; }
+  .ath-intake { gap:.8rem; }
+}
+@media(max-width:380px){ .ath-photo > div, .ath-photo > div a { width:100%; } }
+.journal-landing .journal-cover { background:transparent; border:none; }
+.journal-landing .cover-copy { padding-inline-start:0; }
+.journal-landing .cover-copy h1 { font-size:clamp(3rem,7vw,6.5rem); }
+.journal-landing .cover-photo, .journal-landing .cover-photo img { border-radius:var(--journal-radius); }
+.ath-movements { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:1.5rem; }
+.ath-movements li { padding:1rem 0; border-block-start:1px solid var(--journal-line); font-weight:600; }
+.journal-auth .auth-binding { background:linear-gradient(90deg,#0b0e10ee,#0b0e1099),url('./assets/images/workout-hero.webp') center/cover; }
+.journal-auth .auth-binding p { color:var(--journal-ink); }
