@@ -5,6 +5,7 @@ import request from 'supertest';
 import { createPostgresApp } from '../postgres/app.js';
 import { accounts } from '../postgres/accounts.js';
 import { createDatabase, migrate } from '../postgres/database.js';
+import { listen } from './app-server.js';
 
 const url = new URL(process.env.FITLIFE_TEST_DATABASE_URL);
 assert.equal(url.pathname, '/fitlife_test');
@@ -13,7 +14,7 @@ const secret = 'disposable-admin-test-secret-not-for-production';
 process.env.JWT_SECRET = secret;
 process.env.RATE_LIMIT_MAX_REQUESTS = '500';
 const db = createDatabase(url.href);
-const api = request(createPostgresApp({ db }));
+const api = await listen(createPostgresApp({ db }));
 const email = () => `${crypto.randomUUID()}@example.test`;
 const subject = crypto.randomUUID();
 let admin, peer, customer, google, contactId, unrelatedCustomer;
@@ -43,7 +44,7 @@ after(async () => {
       await db.query('DELETE FROM fitlife.users WHERE id = ANY($1::uuid[])', [ids]);
     }
     if (contactId) await db.query('DELETE FROM fitlife.contact_messages WHERE id = $1', [contactId]);
-  } finally { await db.close(); }
+  } finally { await api.close(); await db.close(); }
 });
 
 test('admin endpoints require an active database administrator, not a JWT role', async () => {

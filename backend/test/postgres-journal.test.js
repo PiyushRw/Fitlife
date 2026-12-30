@@ -4,13 +4,14 @@ import pg from 'pg';
 import request from 'supertest';
 import { createPostgresApp } from '../postgres/app.js';
 import { migrate } from '../config/postgres.js';
+import { listen } from './app-server.js';
 
 const url = new URL(process.env.FITLIFE_TEST_DATABASE_URL);
 assert.equal(url.pathname, '/fitlife_test');
 assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname));
 process.env.JWT_SECRET = 'integration-fixture-signing-key-not-for-production';
 const pool = new pg.Pool({ connectionString: url.href });
-const api = request(createPostgresApp({ db: pool, youtube: { key: '' } }));
+const api = await listen(createPostgresApp({ db: pool, youtube: { key: '' } }));
 const root = '/api/v1/workouts/journal';
 const migration = '202612170001_workout_journals.sql';
 const ids = [];
@@ -25,7 +26,7 @@ const auth = account => `Bearer ${account.token}`;
 before(async () => { await migrate(url.href); });
 after(async () => {
   try { if (ids.length) await pool.query('DELETE FROM fitlife.users WHERE id = ANY($1::uuid[])', [ids]); }
-  finally { await pool.end(); }
+  finally { await api.close(); await pool.end(); }
 });
 
 const row = { id: 'legacy-1', name: 'Squat', sets: 3, reps: 10, partial: 4, completed: false, exerciseId: null,

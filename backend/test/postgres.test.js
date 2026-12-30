@@ -4,6 +4,7 @@ import { createServer } from 'node:net';
 import test, { after, before } from 'node:test';
 import pg from 'pg';
 import request from 'supertest';
+import { listen } from './app-server.js';
 
 // The integration command requires an explicitly dedicated, disposable database.
 const url = new URL(process.env.FITLIFE_TEST_DATABASE_URL);
@@ -212,7 +213,7 @@ before(async () => {
   await migrate();
   await migrate();
   migrated = true;
-  api = request(app);
+  api = await listen(app);
 });
 
 after(async () => {
@@ -225,6 +226,7 @@ after(async () => {
       await inspect.query('DELETE FROM fitlife.exercises WHERE name = ANY($1)', [exerciseNames]);
     }
   } finally {
+    await api?.close();
     await Promise.all([inspect.end(), closeDatabase?.()]);
   }
 });
