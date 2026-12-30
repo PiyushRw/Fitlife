@@ -3,7 +3,7 @@ import ApiService from '../utils/api';
 import { Listbox } from '@headlessui/react';
 import { Link } from 'react-router-dom';
 import FitLifeLogo from '../components/FitLifeLogo';
-import Spinner from '../components/Spinner';
+import { PreferencesSkeleton } from '../components/RouteSkeleton';
 import { useAuth } from '../contexts/AuthContext';
 import { getAvatarInitials } from '../utils/avatarUtils';
 
@@ -312,11 +312,7 @@ const Preference = () => {
 };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[var(--journal-bg)] flex items-center justify-center">
-        <Spinner size="large" />
-      </div>
-    );
+    return <PreferencesSkeleton />;
   }
 
   return (

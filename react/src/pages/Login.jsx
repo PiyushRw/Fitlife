@@ -75,8 +75,9 @@ const Login = () => {
       const result = await login(formData);
       if (result?.success) {
         // Show success message and redirect
-        navigate('/profile', { 
-          state: { message: 'Login successful! Welcome back.' } 
+        navigate(result.data?.isAdmin === true ? '/admin' : '/today', {
+          replace: true,
+          state: { message: 'Login successful! Welcome back.' }
         });
       }
     } catch (err) {

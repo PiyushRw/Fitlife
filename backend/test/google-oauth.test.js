@@ -34,9 +34,17 @@ async function fixture({ verifiedEmail = true } = {}) {
   return { api: request(app), setNonce: value => { nonce = value; }, identity: () => credentials };
 }
 
+test('loopback Google start uses the configured callback host before setting the state cookie', async () => {
+  const { api } = await fixture();
+  const flow = 'a'.repeat(43);
+  const response = await api.get('/api/v1/auth/google/start').set('Host', '127.0.0.1:5000').query({ flow }).expect(302);
+  assert.equal(response.headers.location, `http://localhost:5000/api/v1/auth/google/start?flow=${flow}`);
+  assert.equal(response.headers['set-cookie'], undefined);
+});
+
 async function completeGoogleFixture({ api, setNonce }) {
   const flow = 'a'.repeat(43);
-  const start = await api.get('/api/v1/auth/google/start').query({ flow }).expect(302);
+  const start = await api.get('/api/v1/auth/google/start').set('Host', 'localhost:5000').query({ flow }).expect(302);
   const url = new URL(start.headers.location);
   const state = url.searchParams.get('state');
   assert.equal(url.origin, 'https://accounts.google.com');

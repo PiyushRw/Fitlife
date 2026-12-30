@@ -41,11 +41,8 @@ const shots = process.env.FITLIFE_LANDING_SCREENSHOTS;
           `First-screen content not in view at ${width}px: ${await element.textContent()}`);
       }
       for (const [title, links] of [
-        ['A day in the journal', [['Review your schedule', '/profile']]],
-        ['Build a session you can follow', [['Explore workouts', '/workout']]],
-        ['See what you’ve logged today', [['Explore nutrition', '/nutrition']]],
-        ['Ask the AI Companion', [['Open AI Companion', '/ai-companion']]],
-        ['Get started', [['Create an account', '/register']]],
+        ['Training tools', [['Training', '/workout'], ['Food diary', '/nutrition'], ['Progress', '/progress'], ['Ask the Companion', '/ai-companion']]],
+        ['Form Coach', [['Explore Form Coach', '/workout?coach=1']]],
         ['What to know before you log', [['Read the privacy policy', '/privacy']]],
         ['Common questions', [['View all FAQs', '/faq'], ['Contact FitLife', '/contact']]],
         ['Make your first entry', [['Create an account', '/register'], ['Sign in', '/login']]],
@@ -61,7 +58,7 @@ const shots = process.env.FITLIFE_LANDING_SCREENSHOTS;
           assert.ok(box && box.height >= 44 && box.x >= 0 && box.x + box.width <= width, `CTA does not fit: ${name}`);
         }
       }
-      assert.ok(await page.getByText('Example entry · Not account data', { exact: true }).isVisible());
+      assert.ok(await page.getByText('Camera off until you start', { exact: true }).isVisible());
       const photo = page.locator('main img').first();
       await photo.waitFor();
       assert.ok(await photo.evaluate(async img => {
@@ -88,7 +85,7 @@ const shots = process.env.FITLIFE_LANDING_SCREENSHOTS;
       await page.goto(origin);
       const faq = page.getByRole('region', { name: 'Common questions' });
       const question = faq.getByText('Where should I start?', { exact: true });
-      const answer = faq.getByText(/^Open Workouts to build a session/);
+      const answer = faq.getByText(/^Open Training to build a session/);
       await question.waitFor();
       assert.equal(await answer.isVisible(), false);
       await question.press('Enter');

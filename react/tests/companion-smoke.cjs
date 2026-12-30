@@ -60,7 +60,12 @@ async function fits(page, locator) {
               accountHistory = [];
             } else assert.equal(route.request().method(), 'GET');
             return success(accountHistory);
-          case '/api/v1/ai-assistant/fitness-advice':
+          case '/api/v1/guide':
+            if (!route.request().postDataJSON().save) {
+              await new Promise(resolve=>setTimeout(resolve,450));
+              if (failChat) return route.fulfill({status:503,json:{message:marker}});
+              return success({advice:{answer:route.request().postDataJSON().question==='Retry quick chat'?'**Fixture quick reply**':'**Fixture companion reply**\n\nStart with two easy sessions this week. Leave a rest day between them.\n'+'longtoken'.repeat(20)}});
+            }
             assert.ok(route.request().headers().authorization, 'Account advice requires authorization');
             assert.equal(route.request().postDataJSON().question, 'Account prompt');
             return success({advice: {answer: 'Account fixture advice'}});

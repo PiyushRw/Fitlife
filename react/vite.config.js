@@ -1,16 +1,18 @@
+import { searchPages } from './scripts/search-pages.js';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'url';
+import process from 'node:process';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), searchPages()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
   optimizeDeps: {
-    include: ['framer-motion'],
+    include: ['framer-motion', '@mediapipe/tasks-vision'],
   },
   server: {
     port: 3000,

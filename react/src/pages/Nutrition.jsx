@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiCamera } from 'react-icons/fi';
+import { FiCamera, FiPlus } from 'react-icons/fi';
 import JournalLayout from '../components/JournalLayout';
 import JournalDialog from '../components/JournalDialog';
-import NutritionCarousel from '../components/NutritionCarousel';
-import Spinner from '../components/Spinner';
+import NutritionResources from '../components/NutritionResources';
+import { NutritionSkeleton, PanelSkeleton } from '../components/RouteSkeleton';
 import ApiService from '../utils/api';
-import '../components/NutritionCarousel.css';
+import './JournalRefresh.css';
+import './Nutrition.css';
 
 const Nutrition = () => {
   const [loading, setLoading] = useState(true);
@@ -129,10 +130,22 @@ const Nutrition = () => {
     fetchDailyIntake();
   }, []);
 
-  // Add useEffect to fetch plan history on component mount
   React.useEffect(() => {
-    fetchPlanHistory();
-  }, []);
+    if (loading || error) return;
+    const revealTarget = () => {
+      const id = window.location.hash;
+      if (id !== '#food-photo' && id !== '#meal-planner') return;
+      const target = document.getElementById(id.slice(1));
+      if (target) {
+        target.open = true;
+        target.scrollIntoView({ block: 'start' });
+        target.querySelector('summary')?.focus({ preventScroll: true });
+      }
+    };
+    revealTarget();
+    window.addEventListener('hashchange', revealTarget);
+    return () => window.removeEventListener('hashchange', revealTarget);
+  }, [loading, error]);
 
   const [selectedTags, setSelectedTags] = useState({
     goal: [],
@@ -149,58 +162,6 @@ const Nutrition = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [uploadedImage, setUploadedImage] = useState(null);
   const [analysisError, setAnalysisError] = useState(null);
-
-
-  const carouselItems = [
-    {
-      title: "Salmon",
-      subtitle: "Rich in Omega-3",
-      image: "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=300&h=200&fit=crop",
-      nutrients: ["Omega-3 Fatty Acids", "Vitamin D", "Vitamin B12", "Protein"],
-      benefits: "Supports heart health, brain function, and reduces inflammation. Essential for strong bones and muscle growth.",
-      description: "A powerhouse of nutrition that helps maintain heart health and cognitive function."
-    },
-    {
-      title: "Spinach",
-      subtitle: "Leafy Green Superfood",
-      image: "https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=300&h=200&fit=crop",
-      nutrients: ["Iron", "Vitamin K", "Vitamin C", "Folate"],
-      benefits: "Enhances bone health, improves eye health, and supports immune system.",
-      description: "Packed with iron and vitamins for optimal blood health and immune function."
-    },
-    {
-      title: "Greek Yogurt",
-      subtitle: "Protein-Rich Probiotic",
-      image: "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=300&h=200&fit=crop",
-      nutrients: ["Protein", "Calcium", "Probiotics", "Vitamin B12"],
-      benefits: "Supports gut health, bone strength, and muscle recovery.",
-      description: "Perfect for digestive health and muscle maintenance with beneficial probiotics."
-    },
-    {
-      title: "Sweet Potatoes",
-      subtitle: "Complex Carbohydrate",
-      image: "https://images.unsplash.com/photo-1585939268339-0335c069b4c6?w=300&h=200&fit=crop",
-      nutrients: ["Beta Carotene", "Vitamin C", "Potassium", "Fiber"],
-      benefits: "Promotes eye health, supports immune system, and aids digestion.",
-      description: "Natural source of energy with powerful antioxidant properties."
-    },
-    {
-      title: "Blueberries",
-      subtitle: "Antioxidant Powerhouse",
-      image: "https://images.unsplash.com/photo-1498557850523-fd3d118b962e?w=300&h=200&fit=crop",
-      nutrients: ["Antioxidants", "Vitamin K", "Vitamin C", "Fiber"],
-      benefits: "Improves memory, fights aging, and supports brain health.",
-      description: "Small but mighty berries that boost brain function and heart health."
-    },
-    {
-      title: "Quinoa",
-      subtitle: "Complete Protein Grain",
-      image: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=300&h=200&fit=crop",
-      nutrients: ["Complete Protein", "Iron", "Fiber", "Magnesium"],
-      benefits: "Supports muscle growth, provides sustained energy, and aids digestion.",
-      description: "Ancient grain that provides all essential amino acids and sustained energy."
-    }
-  ];
 
   const goalOptions = [
     'Weight Loss', 'Muscle Gain', 'Maintain Energy', 'Improve Sleep', 'Balanced Diet'
@@ -425,19 +386,42 @@ const Nutrition = () => {
     }
   };
 
+  const logDisabled = isLogging || (!dailyIntake && !intakeFailed);
+
   const logFood = async (section, foodName, nutrients, mealType) => {
     setIsLogging(true);
     setLogFeedback({ section, message: 'Logging food…' });
     try {
       const result = await ApiService.addFoodToIntake({ foodName, nutrients, mealType });
       if (!result.success || !result.data?.dailyIntake) throw new Error('Food log was not confirmed');
-      setDailyIntake(result.data.dailyIntake);
+      // The add-food response includes updated totals, but not always the diary.
+      const updated = result.data.dailyIntake;
+      setDailyIntake(previous => ({
+        ...updated,
+        consumedFoods: updated.consumedFoods ?? [...(previous?.consumedFoods ?? []), { foodName, nutrients, mealType }],
+      }));
       setIntakeFailed(false);
       setLogFeedback({ section, message: `Logged ${foodName}.` });
+      return true;
     } catch {
       setLogFeedback({ section, message: 'Could not log food. Please try again.' });
     } finally {
       setIsLogging(false);
+    }
+  };
+
+  const foods = dailyIntake?.consumedFoods ?? [];
+  const submitFood = async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const nutrients = {};
+    for (const key of ['calories', 'protein', 'carbohydrates', 'fats']) {
+      if (fields.get(key)) nutrients[key] = Number(fields.get(key));
+    }
+    if (await logFood('quick', fields.get('food').trim(), nutrients, fields.get('type'))) {
+      form.reset();
+      form.elements.namedItem('food').focus();
     }
   };
 
@@ -700,73 +684,6 @@ const Nutrition = () => {
     return mealPlan;
   };
 
-  // Transform AI meal plan to diet plan format for display
-  const transformAiMealPlanToDietPlan = (plan) => {
-    // Handle different plan formats
-    if (plan.mealPlan) {
-      // If plan already has mealPlan structure, return as is
-      return plan;
-    }
-    
-    // If plan has recommendation structure (from AI), transform it
-    if (plan.recommendation) {
-      const proteinTarget = Math.round((plan.recommendation.macroSplit?.protein || 25) / 100 * plan.recommendation.targetCalories / 4);
-      const daysCount = plan.daysCount || 7;
-      
-      return {
-        summary: {
-          totalDays: daysCount,
-          dailyCalories: plan.recommendation.targetCalories,
-          macroBreakdown: {
-            protein: proteinTarget,
-            carbs: Math.round((plan.recommendation.macroSplit?.carbohydrates || 40) / 100 * plan.recommendation.targetCalories / 4),
-            fats: Math.round((plan.recommendation.macroSplit?.fats || 30) / 100 * plan.recommendation.targetCalories / 9)
-          }
-        },
-        mealPlan: plan.recommendation.dailyPlans || generateDynamicMealPlan(
-          plan.recommendation.targetCalories,
-          plan.recommendation.macroSplit || { protein: 25, carbohydrates: 40, fats: 35 },
-          daysCount
-        ),
-        shoppingList: {
-          proteins: ['Chicken Breast', 'Salmon', 'Eggs', 'Tofu', 'Turkey Breast'],
-          vegetables: ['Broccoli', 'Spinach', 'Sweet Potato', 'Asparagus', 'Bell Peppers'],
-          fruits: ['Banana', 'Mixed Berries', 'Apple', 'Pineapple'],
-          grains: ['Oatmeal', 'Quinoa', 'Whole Wheat Bread', 'Brown Rice'],
-          dairy: ['Greek yogurt', 'Cottage Cheese', 'Feta Cheese'],
-          pantry: ['Almonds', 'Olive oil', 'Peanut butter', 'Lemon', 'Honey', 'Chia Seeds']
-        }
-      };
-    }
-    
-    // Default fallback for basic plan structure
-    const daysCount = plan.daysCount || 7;
-    return {
-      summary: {
-        totalDays: daysCount,
-        dailyCalories: plan.targetCalories || 2000,
-        macroBreakdown: {
-          protein: Math.round((plan.macroSplit?.protein || 25) / 100 * (plan.targetCalories || 2000) / 4),
-          carbs: Math.round((plan.macroSplit?.carbohydrates || 40) / 100 * (plan.targetCalories || 2000) / 4),
-          fats: Math.round((plan.macroSplit?.fats || 35) / 100 * (plan.targetCalories || 2000) / 9)
-        }
-      },
-      mealPlan: generateDynamicMealPlan(
-        plan.targetCalories || 2000,
-        plan.macroSplit || { protein: 25, carbohydrates: 40, fats: 35 },
-        daysCount
-      ),
-      shoppingList: {
-        proteins: ['Chicken Breast', 'Salmon', 'Eggs', 'Tofu', 'Turkey Breast'],
-        vegetables: ['Broccoli', 'Spinach', 'Sweet Potato', 'Asparagus', 'Bell Peppers'],
-        fruits: ['Banana', 'Mixed Berries', 'Apple', 'Pineapple'],
-        grains: ['Oatmeal', 'Quinoa', 'Whole Wheat Bread', 'Brown Rice'],
-        dairy: ['Greek yogurt', 'Cottage Cheese', 'Feta Cheese'],
-        pantry: ['Almonds', 'Olive oil', 'Peanut butter', 'Lemon', 'Honey', 'Chia Seeds']
-      }
-    };
-  };
-
   const todaysPlan = dietPlan?.mealPlan?.[`day${currentDay}`];
   const allTags = [
     ...selectedTags.goal,
@@ -775,11 +692,7 @@ const Nutrition = () => {
   ];
 
   if (loading) {
-    return (
-      <div className="bg-[var(--journal-panel)] min-h-screen flex items-center justify-center">
-        <Spinner />
-      </div>
-    );
+    return <NutritionSkeleton />;
   }
 
   if (error) {
@@ -791,7 +704,7 @@ const Nutrition = () => {
         </div>
         <button 
           onClick={() => window.location.reload()}
-          className="px-4 py-2 text-white bg-[var(--journal-accent)] rounded-lg hover:bg-[var(--journal-accent)] transition-colors"
+          className="px-4 py-2 text-[var(--journal-accent-ink)] bg-[var(--journal-accent)] rounded-lg hover:bg-[var(--journal-accent)] transition-colors"
         >
           Retry
         </button>
@@ -800,14 +713,82 @@ const Nutrition = () => {
   }
 
   return (
-    <div className="journal-app">
+    <div className="journal-app nutrition-page">
       <JournalLayout title="Today’s nutrition" description="Log what you eat and see how it adds up against your daily targets."
-        sections={[["saved-meals", "Saved meals"], ["food-photo", "Log from a photo"], ["meal-planner", "Build a meal plan"]]}>
-        <div className="nutrition-overview">
+        sections={[["quick-log", "Quick log"], ["saved-meals", "Saved meals"], ["food-photo", "Log from a photo"], ["meal-planner", "Build a meal plan"]]}>
+          <section className="journal-panel nutrition-totals" aria-labelledby="intake-title">
+            <div className="journal-section-heading"><h2 id="intake-title">Daily intake</h2></div>
+            {dailyIntake ? (
+              <dl className="nutrition-metrics">
+                {[
+                  ['Calories', 'calories', 'kcal'], ['Protein', 'protein', 'g'],
+                  ['Carbohydrates', 'carbohydrates', 'g'], ['Fats', 'fats', 'g'],
+                ].map(([label, key, unit]) => {
+                  const amount = dailyIntake.totalNutrients?.[key];
+                  const target = dailyIntake.targetNutrients?.[key];
+                  return (
+                    <div key={key} className="nutrition-metric">
+                      <dt>{label}</dt>
+                      <dd><strong>{Number.isFinite(amount) ? Math.round(amount) : '—'}</strong>{Number.isFinite(target) && <> / {Math.round(target)}</>} {unit}</dd>
+                      {target > 0 && Number.isFinite(amount) && <progress aria-label={`${label} toward daily target`} max={target} value={Math.max(0, Math.min(amount, target))} />}
+                    </div>
+                  );
+                })}
+              </dl>
+            ) : intakeFailed ? <p role="alert" className="journal-muted">Daily intake is unavailable. Reload to try again.</p>
+              : <PanelSkeleton label="Loading daily intake…" rows={4} />}
+          </section>
+        <div className="nutrition-spread journal-panel">
+          <section aria-labelledby="diary-title" className="nutrition-diary">
+            <h2 id="diary-title">Meal diary</h2>
+            {foods.length ? (
+              <ul>
+                {foods.map((food, index) => (
+                  <li key={food._id ?? index}>
+                    <span className="meal-kind">{food.mealType}</span>
+                    <strong>{food.foodName}</strong>
+                    <span>{Number.isFinite(food.nutrients?.calories) ? Math.round(food.nutrients.calories) : '—'} kcal</span>
+                  </li>
+                ))}
+              </ul>
+            ) : dailyIntake ? (
+              <p className="journal-muted">No meals logged yet. Add a food or choose a saved meal below.</p>
+            ) : intakeFailed ? <p>Diary unavailable.</p> : <PanelSkeleton label="Loading meals…" rows={1} />}
+          </section>
+          <form id="quick-log" tabIndex={-1} className="nutrition-quick" aria-labelledby="quick-title" onSubmit={submitFood}>
+            <h2 id="quick-title">Quick log</h2>
+            <fieldset disabled={logDisabled}>
+              <label>Food name<input className="journal-field" name="food" required pattern=".*\S.*" placeholder="e.g. Banana" /></label>
+              <div className="nutrition-fields">
+                <label>Meal type
+                  <select className="journal-field" name="type" defaultValue="snack">
+                    <option value="breakfast">Breakfast</option>
+                    <option value="lunch">Lunch</option>
+                    <option value="dinner">Dinner</option>
+                    <option value="snack">Snack</option>
+                  </select>
+                </label>
+                <label>Calories (kcal)<input className="journal-field" name="calories" type="number" min="0" step="any" inputMode="decimal" required /></label>
+              </div>
+              <details>
+                <summary>Add macros (optional)</summary>
+                <div className="nutrition-fields">
+                  {['protein', 'carbohydrates', 'fats'].map(key => (
+                    <label key={key}>{key === 'carbohydrates' ? 'Carbs' : key === 'protein' ? 'Protein' : 'Fat'} (g)
+                      <input className="journal-field" name={key} type="number" min="0" step="any" inputMode="decimal" />
+                    </label>
+                  ))}
+                </div>
+              </details>
+              <button type="submit" className="journal-action"><FiPlus aria-hidden="true" /> Add food</button>
+            </fieldset>
+            {renderLogStatus('quick')}
+          </form>
+        </div>
           <section id="saved-meals" tabIndex={-1} className="journal-panel" aria-labelledby="saved-meals-title">
             <div className="journal-section-heading"><h2 id="saved-meals-title">Saved meals</h2></div>
             {loadingMealPlan ? (
-              <p className="journal-empty" role="status">Loading your meal plan…</p>
+              <PanelSkeleton label="Loading your meal plan…" rows={2} />
             ) : planFailed ? (
               <div className="journal-empty">
                 <p role="alert">Could not load your saved meals.</p>
@@ -830,9 +811,9 @@ const Nutrition = () => {
                           <button
                             type="button"
                             aria-label={`Log ${meal.name}`}
-                            disabled={isLogging || !Number.isFinite(meal.totalNutrients?.calories)}
+                            disabled={logDisabled || !Number.isFinite(meal.totalNutrients?.calories)}
                             onClick={() => logFood('plan', meal.name, meal.totalNutrients, meal.type)}
-                            className="journal-action"
+                            className="journal-secondary"
                           >
                             Log meal
                           </button>
@@ -845,66 +826,15 @@ const Nutrition = () => {
                   {renderLogStatus('plan')}
                 </div>
 
-                <details className="meal-details">
-                  <summary>Plan targets and meal timing</summary>
-                <div className="py-4">
-                  <h3 className="text-md font-semibold text-[var(--journal-accent)] mb-3">Plan targets</h3>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <div className="text-center">
-                      <p className="text-xs text-gray-400">Target Calories</p>
-                      <p className="text-sm font-bold text-[var(--journal-accent)]">{aiMealPlan.targetCalories ? Math.round(aiMealPlan.targetCalories) : 2000}</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-xs text-gray-400">Protein</p>
-                      <p className="text-sm font-bold text-[var(--journal-accent)]">{aiMealPlan.macroSplit?.protein ? `${Math.round((aiMealPlan.macroSplit.protein / 100) * aiMealPlan.targetCalories / 4)}g` : `${Math.round((25 / 100) * (aiMealPlan.targetCalories || 2000) / 4)}g`}</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-xs text-gray-400">Carbs</p>
-                      <p className="text-sm font-bold text-[var(--journal-accent)]">{aiMealPlan.macroSplit?.carbohydrates ? `${Math.round((aiMealPlan.macroSplit.carbohydrates / 100) * aiMealPlan.targetCalories / 4)}g` : '250g'}</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-xs text-gray-400">Fats</p>
-                      <p className="text-sm font-bold text-[var(--journal-accent)]">{aiMealPlan.macroSplit?.fats ? `${Math.round((aiMealPlan.macroSplit.fats / 100) * aiMealPlan.targetCalories / 9)}g` : '65g'}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Meal Timing Tips */}
-                <div className="py-4">
-                  <h3 className="text-md font-semibold text-[var(--journal-accent)] mb-3">Suggested meal timing</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center space-x-2">
-                        <span className="text-xs text-[var(--journal-accent)] font-medium">7:00 AM</span>
-                        <span className="text-xs text-gray-300">Breakfast - Start your day with protein and complex carbs</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-xs text-[var(--journal-accent)] font-medium">10:00 AM</span>
-                        <span className="text-xs text-gray-300">Morning Snack - Keep energy levels stable</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-xs text-[var(--journal-accent)] font-medium">12:30 PM</span>
-                        <span className="text-xs text-gray-300">Lunch - Balanced meal with lean protein</span>
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex items-center space-x-2">
-                        <span className="text-xs text-[var(--journal-accent)] font-medium">3:00 PM</span>
-                        <span className="text-xs text-gray-300">Afternoon Snack - Prevent energy crash</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-xs text-[var(--journal-accent)] font-medium">7:00 PM</span>
-                        <span className="text-xs text-gray-300">Dinner - Light meal, avoid heavy carbs</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-xs text-gray-400 font-medium">8:00 PM</span>
-                        <span className="text-xs text-gray-300">Hydration - Drink water, avoid late eating</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-
+                <details className="journal-inner-disclosure">
+                  <summary>Saved plan targets</summary>
+                  <dl className="journal-profile-ledger">
+                    {[
+                      ['Calorie target', aiMealPlan.targetCalories, 'kcal'],
+                      ...[['Protein', 'protein', 4], ['Carbohydrates', 'carbohydrates', 4], ['Fats', 'fats', 9]].map(([label, key, energy]) => [label,
+                        Number.isFinite(aiMealPlan.targetCalories) && Number.isFinite(aiMealPlan.macroSplit?.[key]) ? aiMealPlan.targetCalories * aiMealPlan.macroSplit[key] / 100 / energy : null, 'g']),
+                    ].map(([label, amount, unit]) => <div key={label}><dt>{label}</dt><dd>{Number.isFinite(amount) ? `${Math.round(amount)} ${unit}` : 'Not set'}</dd></div>)}
+                  </dl>
                 </details>
               </div>
             ) : (
@@ -914,38 +844,10 @@ const Nutrition = () => {
               </div>
             )}
           </section>
-          <section className="journal-panel" aria-labelledby="intake-title">
-            <div className="journal-section-heading"><h2 id="intake-title">Daily intake</h2></div>
-            {dailyIntake ? (
-              <dl className="intake-ledger">
-                {[
-                  ['Calories', 'calories', 'kcal'], ['Protein', 'protein', 'g', 4],
-                  ['Carbohydrates', 'carbohydrates', 'g', 4], ['Fats', 'fats', 'g', 9],
-                ].map(([label, key, unit, energy]) => {
-                  const amount = dailyIntake.totalNutrients?.[key];
-                  const share = aiMealPlan?.macroSplit?.[key];
-                  const target = aiMealPlan?.targetCalories && (key === 'calories' || share != null)
-                    ? key === 'calories' ? aiMealPlan.targetCalories : aiMealPlan.targetCalories * share / 100 / energy
-                    : dailyIntake.targetNutrients?.[key];
-                  return (
-                    <div key={key} className="intake-line">
-                      <dt>{label}</dt>
-                      <dd><strong>{Number.isFinite(amount) ? Math.round(amount) : '—'}</strong>{Number.isFinite(target) && <> / {Math.round(target)}</>} {unit}</dd>
-                      {target > 0 && Number.isFinite(amount) && <progress aria-label={`${label} toward daily target`} max={target} value={Math.max(0, Math.min(amount, target))} />}
-                    </div>
-                  );
-                })}
-              </dl>
-            ) : intakeFailed ? <p role="alert" className="journal-muted">Daily intake is unavailable. Reload to try again.</p>
-              : <p role="status" className="journal-muted">Loading daily intake…</p>}
-          </section>
-        </div>
 
-          {/* Food Photo Analysis Section */}
-          <section id="food-photo" tabIndex={-1} className="journal-panel" aria-labelledby="food-photo-title">
-            <div className="journal-section-heading">
-              <div><h2 id="food-photo-title">Log from a photo</h2><p className="journal-muted">Review the estimate before adding it to your intake.</p></div>
-            </div>
+          <details id="food-photo" className="journal-panel journal-disclosure-panel">
+            <summary>Log from a photo</summary>
+            <p className="journal-muted">Review the estimate before adding it to your intake.</p>
             <div className="photo-layout">
               <div className="photo-controls">
                   {uploadedImage ? <img src={uploadedImage} alt="Your food photo" className="photo-preview" /> :
@@ -1007,7 +909,7 @@ const Nutrition = () => {
                   {Number.isFinite(foodAnalysis?.nutrients?.calories) && (
                     <button
                       type="button"
-                      disabled={isLogging || isAnalyzing}
+                      disabled={logDisabled || isAnalyzing}
                       onClick={() => logFood('photo', foodAnalysis.foodName, foodAnalysis.nutrients, 'snack')}
                       className="journal-action mt-4"
                     >
@@ -1017,19 +919,20 @@ const Nutrition = () => {
                   {renderLogStatus('photo')}
                 </div>
             </div>
-          </section>
+          </details>
 
 
 
-          <section id="meal-planner" tabIndex={-1} className="journal-panel" aria-labelledby="meal-planner-title">
+          <details id="meal-planner" className="journal-panel journal-disclosure-panel journal-planner">
+            <summary>Build a meal plan</summary>
             <div className="journal-section-heading">
-              <div><h2 id="meal-planner-title">Build a meal plan</h2><p className="journal-muted">Choose your goals, preferences, and number of days.</p></div>
+              <p className="journal-muted">Choose a goal and number of days. Add preferences if you need them.</p>
               <button type="button" className="journal-secondary" onClick={handleShowHistory}>Plan history</button>
             </div>
-                <div className="space-y-8">
+            <div className="journal-stack">
                   {/* Category: Goal */}
-                  <div>
-                    <label className="block text-base font-semibold text-[var(--journal-accent)] mb-3">Goal-Based Nutrition</label>
+                  <fieldset>
+                    <legend>Goal-Based Nutrition</legend>
                     <div className="flex flex-row flex-wrap w-full gap-2">
                       {goalOptions.map((goal) => (
                         <button
@@ -1043,46 +946,10 @@ const Nutrition = () => {
                         </button>
                       ))}
                     </div>
-                  </div>
-                  <hr className="my-2 border-gray-700" />
-                  {/* Category: Condition */}
-                  <div>
-                    <label className="block text-base font-semibold text-[var(--journal-accent)] mb-3">Health Conditions</label>
-                    <div className="flex flex-row flex-wrap w-full gap-2">
-                      {conditionOptions.map((condition) => (
-                        <button
-                          key={condition}
-                          type="button"
-                          onClick={() => toggleTag('condition', condition)}
-                          aria-pressed={selectedTags.condition.includes(condition)}
-                          className={`px-4 py-2 rounded-md border border-gray-600 hover:border-[var(--journal-accent)] transition-colors ${selectedTags.condition.includes(condition) ? 'bg-[var(--journal-accent)] text-black' : 'bg-[var(--journal-panel)] text-white'}`}
-                        >
-                          {condition}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <hr className="my-2 border-gray-700" />
-                  {/* Category: Lifestyle */}
-                  <div>
-                    <label className="block text-base font-semibold text-[var(--journal-accent)] mb-3">Lifestyle Preferences</label>
-                    <div className="flex flex-row flex-wrap w-full gap-2">
-                      {lifestyleOptions.map((lifestyle) => (
-                        <button
-                          key={lifestyle}
-                          type="button"
-                          onClick={() => toggleTag('lifestyle', lifestyle)}
-                          aria-pressed={selectedTags.lifestyle.includes(lifestyle)}
-                          className={`px-4 py-2 rounded-md border border-gray-600 hover:border-[var(--journal-accent)] transition-colors ${selectedTags.lifestyle.includes(lifestyle) ? 'bg-[var(--journal-accent)] text-black' : 'bg-[var(--journal-panel)] text-white'}`}
-                        >
-                          {lifestyle}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  </fieldset>
                   {/* Plan Duration */}
-                  <div className="mt-6">
-                    <label className="block mb-3 text-base font-semibold text-white">Select Plan Duration</label>
+                  <fieldset className="mt-6">
+                    <legend>Select Plan Duration</legend>
                     <div className="flex flex-wrap gap-2">
                       {[1, 2, 3, 4, 5, 6, 7].map((days) => (
                         <button
@@ -1096,11 +963,46 @@ const Nutrition = () => {
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </fieldset>
                 </div>
-                {/* Combined Tags and Input Box with Action Box */}
-                <div className="planner-actions">
+                <details className="journal-inner-disclosure">
+                  <summary>Optional preferences and notes</summary>
+                  {/* Category: Condition */}
+                  <fieldset>
+                    <legend>Health Conditions</legend>
+                    <div className="flex flex-row flex-wrap w-full gap-2">
+                      {conditionOptions.map((condition) => (
+                        <button
+                          key={condition}
+                          type="button"
+                          onClick={() => toggleTag('condition', condition)}
+                          aria-pressed={selectedTags.condition.includes(condition)}
+                          className={`px-4 py-2 rounded-md border border-gray-600 hover:border-[var(--journal-accent)] transition-colors ${selectedTags.condition.includes(condition) ? 'bg-[var(--journal-accent)] text-black' : 'bg-[var(--journal-panel)] text-white'}`}
+                        >
+                          {condition}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  {/* Category: Lifestyle */}
+                  <fieldset>
+                    <legend>Lifestyle Preferences</legend>
+                    <div className="flex flex-row flex-wrap w-full gap-2">
+                      {lifestyleOptions.map((lifestyle) => (
+                        <button
+                          key={lifestyle}
+                          type="button"
+                          onClick={() => toggleTag('lifestyle', lifestyle)}
+                          aria-pressed={selectedTags.lifestyle.includes(lifestyle)}
+                          className={`px-4 py-2 rounded-md border border-gray-600 hover:border-[var(--journal-accent)] transition-colors ${selectedTags.lifestyle.includes(lifestyle) ? 'bg-[var(--journal-accent)] text-black' : 'bg-[var(--journal-panel)] text-white'}`}
+                        >
+                          {lifestyle}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
                   <div className="planner-notes">
+
                     <div className="flex items-center gap-2 flex-wrap">
                       {allTags.map((tag, index) => (
                         <div key={index} className="bg-[var(--journal-accent)] text-black rounded px-2 py-1 text-sm font-medium flex items-center gap-1 mr-1">
@@ -1111,7 +1013,7 @@ const Nutrition = () => {
                               removeTag(Object.keys(selectedTags).find(key => selectedTags[key].includes(tag)), tag);
                             }}
                             className="text-black hover:text-gray-700 text-xs ml-1"
-                            title="Remove tag"
+                            aria-label={`Remove ${tag}`}
                           >
                             ×
                           </button>
@@ -1122,21 +1024,16 @@ const Nutrition = () => {
                         aria-label="Preferences or notes"
                         value={customInput}
                         onChange={(e) => setCustomInput(e.target.value)}
-                        onKeyPress={(e) => e.key === 'Enter' && addCustomTag()}
+                        onKeyDown={(e) => { if (e.key === 'Enter') addCustomTag(); }}
                         placeholder="Type your preferences or notes..." 
                         className="flex-1 min-w-[9rem] rounded-md px-2 py-2 border"
                       />
-                      <button 
-                        type="button" 
-                        onClick={() => setCustomInput(prev => prev.slice(0, -1))}
-                        className="px-3 py-1 text-white bg-gray-800 rounded-full hover:bg-gray-700" 
-                        title="Backspace"
-                      >
-                        <i className="fas fa-backspace"></i>
-                      </button>
+                      <button type="button" className="journal-secondary" disabled={!customInput.trim()} onClick={addCustomTag}>Add note</button>
                     </div>
-                    <div className="mt-1 text-xs text-gray-400">Selected tags appear inside the box. You can also write your own preferences, restrictions, or notes here.</div>
+                    <div className="mt-1 text-xs text-gray-400">Review the preferences you selected or add a note.</div>
                   </div>
+                </details>
+                <div className="planner-actions">
                   <div className="journal-tools">
                     <button 
                       type="button" 
@@ -1157,11 +1054,8 @@ const Nutrition = () => {
                   </div>
                 </div>
             {generationFailed && <p role="alert" className="auth-error">Could not generate a plan. Please try again.</p>}
-          </section>
-          <details className="journal-panel journal-extras">
-            <summary>Nutrition resources</summary>
-            <NutritionCarousel items={carouselItems} />
           </details>
+          <NutritionResources />
       </JournalLayout>
 
       {showResultsModal && dietPlan && (
@@ -1205,7 +1099,7 @@ const Nutrition = () => {
       )}
       {showHistoryModal && (
         <JournalDialog title="Plan history" onClose={() => setShowHistoryModal(false)}>
-          {loadingHistory ? <p role="status" className="journal-muted">Loading plans…</p>
+          {loadingHistory ? <PanelSkeleton label="Loading plans…" />
             : historyFailed ? <div className="journal-empty"><p role="alert">Could not load plan history.</p>
               <button type="button" className="journal-secondary" onClick={fetchPlanHistory}>Retry</button></div>
             : planHistory.length ? (

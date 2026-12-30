@@ -1,0 +1,43 @@
+# FitLife wellbeing and Guide
+
+## Launch on the configured Windows workstation
+
+Stop an older FitLife process in its own console (Ctrl+C). From PowerShell:
+
+```powershell
+cd D:\projects\github-portfolio-upgrades\fitlife-supabase
+python run-local.py
+```
+
+The launcher uses the local PostgreSQL installation in `%LOCALAPPDATA%/FitLifeDev`, applies pending migrations and starts the PostgreSQL API and Vite. Open http://localhost:5173. A restart rotates the development signing key; sign in again if prompted. Use this launcher, not the legacy Mongo entrypoint. On another machine provision PostgreSQL 16 and Node 22 LTS or newer first. Run `npm ci` in both `backend` and `react`. No additional model server, vector service, paid API or package is required for the new features.
+
+## Using the release
+
+- Wellness → Senior Wellbeing (`/senior-wellness`): try Movement, Nutrition, Hydration, Sleep and Routine. Personal settings change the preview. Save settings explicitly to retain age, optional limitations, selected conditions, lifestyle, large type and reminder times. Reminders are in this view at the local time, not push notifications, medical alarms or a medication service. The seven-day history displays dates with records. Water adds to a daily total; sleep replaces the day's hours. Do not infer a fluid goal from the input limits.
+- Wellness → Natural Wellness (`/natural-wellness`): search locally or browse by category. Expand a guide to see the evidence, practical use, interactions, allergies, when to seek care and external references. Topics: hypertension, constipation, nausea, insomnia, cough, reflux and bloating. This is general education, not a diagnosis, treatment or medication recommendation. In emergencies use local emergency services.
+- Progress → This month (`/progress?period=month`): calendar boundaries come from the browser. Workout set counts use the active session and retained journal history (100 finished workouts maximum), with day/finish-date fallback for legacy entries. Coach totals are a separate server aggregate for the requested date range, not added to Training counts.
+- Floating Guide: try “Show me exercises for my grandmother”, “What fruits are suitable for high blood pressure?”, “Where can I track my water intake?”, then “Prefill 250 ml”, “Show me my progress this month”, “Find squat” and “Add squat”. Confirm any write in the destination form. “Open training” then “Next step” opens the exercise editor. The assistant retains a bounded in-memory conversation while navigating, not across a reload. Undo navigation returns to the previous route, not a database rollback. Camera and form submission always require separate actions. Modal dialogs take precedence over the floating control.
+
+## Architecture and boundaries
+
+React Router → `AIAssistant.jsx` → `POST /api/v1/guide` → `backend/rag/routes.js` authenticates the bearer token using current PostgreSQL account flags → `agent.js` selects a local response, retrieval and/or navigation. React and Node share `react/src/wellness/routes.json` and `tools.js`. Guest, member and administrator visibility is checked independently server-side and in the UI. Read-only `get_user_context` receives only the verified ID and supported topic. It can return logged water, sleep or workout counts. A caller cannot supply a user ID, role or tool program. Public sources never contain private user documents.
+
+`guides.json`, `routes.json`, `senior.json` and `natural.json` → clean approved fields → semantic passages → hashed features → role-filtered explicit semantic analysis vectors + lexical ranking → cited extractive answers. This is small-corpus local retrieval, not a pretrained neural embedding API or unrestricted medical generation. `docs/LOCAL-INDEX.md` explains the cache, scoring and manual refresh. Requests check for updated content after 60 seconds; unchanged chunks reuse features. Publish edits to the curated JSON alongside UI changes; arbitrary JSX and private data are not crawled. New route/tool definitions require rebuilding and restarting both services. A read-only filesystem can use the in-memory index. Sources open in a separate tab.
+
+With the consent checkbox enabled, a narrow allowlist of public navigation requests can use `planner.js`. Gemini receives only a fixed verb and approved capability IDs, never raw questions, health details or chat history. It selects a schema-constrained route, not arbitrary arguments. Unknown fields, unsafe targets, failed calls and timeouts fall back locally. Route tools expand deterministically to navigate, switch tab, apply filter, search, prefill, open modal, scroll and highlight. The client independently reconstructs the allowed sequence before using React Router. No arbitrary JS, HTML, URL, selector, submission, payment, role grant or medication action. Prompt checks and emergency keyword routing are supplementary, not exhaustive medical triage or the authorization boundary.
+
+The floating Guide does not save chat messages. Companion text uses local retrieval too, but retains device history and signed-in chat history; use Clear history. Separate existing image analysis and AI plan tools have their own provider paths. Do not include medical records in uploads. Local means the FitLife server, not exclusively the browser; on hosted installations questions travel to that server. Page selections and prefill values may appear in browser history. Review device storage, retention, backups, TLS, consent, jurisdiction and clinical content before rollout.
+
+## Database and API
+
+`supabase/migrations/202612180001_wellbeing.sql` adds `fitlife.wellbeing_profiles` (one profile per owner) and `fitlife.wellbeing_days` (owner and date primary key). Both use RLS with no direct public/browser access and cascade on account removal. The trusted API scopes SQL by verified account. As with the existing schema a separate runtime role needs explicit SELECT/INSERT/UPDATE grants and scoped RLS policies for these two tables, not browser grants. Do not deploy with database owner credentials. Readiness checks privileges, not the correctness of all staged RLS policies. Wellbeing entry and profile saves replace the selected document, not both. Concurrent edits to the same document are last-write-wins.
+
+- `GET /api/v1/wellbeing?day=YYYY-MM-DD` → profile, selected day, entry, seven-day history. `PUT /api/v1/wellbeing` accepts `{day,profile}` or `{day,entry}`. Active signed-in users only.
+- `POST /api/v1/guide` → `{success,data:{advice:{answer,sources,actions,topic?,mode}}}`. Body: question up to 600 characters, optional previous topic, consent boolean, day and save boolean (save requires authentication). Rate-limited.
+- `GET /api/v1/workouts/form-coach/sessions/period?start=…&end=…` → signed-in owner's session count and movement totals for a half-open range of epoch milliseconds up to 32 days.
+
+## Staging and tests
+
+Use isolated PostgreSQL as described in `backend/POSTGRES-MIGRATION.md`. Configure `DATABASE_URL` (remote TLS with `sslmode=verify-full`), `JWT_SECRET`, `FRONTEND_URL`, `PORT` and `NODE_ENV` on the API; set `VITE_API_URL` to its origin before building React. Optional server-only `GEMINI_API_KEY` and `GEMINI_MODEL` enable opt-in navigation. Never put credentials in Vite variables. `npm run migrate:postgres` is an operator operation with the migration role. Deploy from the monorepo with `react/src/wellness` available to Node. The current `server-postgres.js` deliberately refuses hosted startup: use an approved staging adapter for `createPostgresApp`, not a relaxed local guard. Build the UI with `npm run build`, serve `react/dist` with clean URLs and route-specific HTML as described in `docs/SEARCH.md` (not an SPA catch-all), check `/api/health/db`, then validate RLS, OAuth callback, role isolation and the browser workflow before cutover. No hosted migration or deployment was performed.
+
+`backend`: `npm test`; only on a fresh loopback `fitlife_test` database with `FITLIFE_TEST_DATABASE_URL`, run `npm run test:postgres-schema` and `npm run test:postgres-api`. `react`: `npm run lint`, `node --test tests/*.test.js`, build using `VITE_API_URL=http://127.0.0.1:4177` for browser fixtures only. Install Chromium with `npx playwright install chromium`. Run the smoke scripts listed in `.github/workflows/ci.yml` against a strict preview on 4177. Stop the preview before `node tests/wellbeing-integration.cjs`, which requires the migrated disposable test DB, starts its own proxy, creates an ephemeral test account and blocks off-origin browser traffic. Destroy the disposable database after testing. Never point these tests at personal or hosted data.

@@ -1,6 +1,6 @@
 import AppError from '../utils/appError.js';
 
-export async function generateWithGemini({ prompt, json = false, image, maxOutputTokens = 4096 }) {
+export async function generateWithGemini({ prompt, json = false, image, maxOutputTokens = 4096, timeoutMs = 30000, responseSchema }) {
   const { GEMINI_API_KEY: key, GEMINI_MODEL: model } = process.env;
   if (!key || !model || !/^[a-z0-9][a-z0-9.-]*$/i.test(model)) {
     throw new AppError('AI generation is not configured', 503);
@@ -8,10 +8,10 @@ export async function generateWithGemini({ prompt, json = false, image, maxOutpu
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-goog-api-key': key },
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }, ...(image ? [{ inlineData: image }] : [])] }],
-      generationConfig: { maxOutputTokens, ...(json && { responseMimeType: 'application/json' }) },
+      generationConfig: { maxOutputTokens, ...(responseSchema && { responseSchema, temperature:0 }), ...(json && { responseMimeType: 'application/json' }) },
     }),
   });
   if (!response.ok) throw new Error('AI provider returned an error');

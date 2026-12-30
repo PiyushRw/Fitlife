@@ -1,0 +1,314 @@
+[
+  {
+    "id": "home",
+    "title": "Home",
+    "path": "/",
+    "text": "Start with the FitLife overview, public resources and registration.",
+    "keywords": [
+      "landing",
+      "start",
+      "website"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "today",
+    "title": "Today",
+    "path": "/today",
+    "text": "Today shows your next exercise, daily nutrition and weekly routine. Choose Plan week to schedule training on this device.",
+    "keywords": [
+      "dashboard",
+      "schedule",
+      "weekly",
+      "plan"
+    ],
+    "role": "member"
+  },
+  {
+    "id": "training",
+    "title": "Training",
+    "path": "/workout",
+    "text": "Use Add exercise, enter a name, sets and reps, then Add to workout. Log each set, adjust rest or undo. Finish workout stores your logged sets in history.",
+    "keywords": [
+      "gym",
+      "workout",
+      "exercise",
+      "library",
+      "strength",
+      "sets",
+      "search",
+      "weights",
+      "routine"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "coach",
+    "title": "Form Coach",
+    "path": "/workout?coach=1",
+    "text": "Choose Start camera to grant access. Frame your whole body. Coach recognises squats, push-ups, curls, lunges, shoulder presses and planks. Matching reps sync to Training; save the coaching report separately. Video stays on device.",
+    "keywords": [
+      "camera",
+      "movement",
+      "form",
+      "reps",
+      "posture"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "nutrition",
+    "title": "Nutrition",
+    "path": "/nutrition",
+    "text": "Use Quick log to add a food and calories, or open Saved meals, Log from a photo or Build a meal plan. Review entries before saving.",
+    "keywords": [
+      "diet",
+      "food",
+      "calories",
+      "macros",
+      "meals",
+      "diary"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "progress",
+    "title": "Progress",
+    "path": "/progress",
+    "text": "Review logged sets and recent saved coaching reports. Select This month to see activity in the current calendar month.",
+    "keywords": [
+      "statistics",
+      "results",
+      "history",
+      "trends"
+    ],
+    "role": "member"
+  },
+  {
+    "id": "profile",
+    "title": "Profile",
+    "path": "/profile",
+    "text": "Choose Edit profile to change your information and goals, then review and save. Open Profile metrics for measurements.",
+    "keywords": [
+      "account",
+      "edit",
+      "goals",
+      "sleep"
+    ],
+    "role": "member"
+  },
+  {
+    "id": "senior",
+    "title": "Senior Wellbeing",
+    "path": "/senior-wellness",
+    "text": "Explore gentle movement, chair yoga, daily routines, nutrition, sleep and hydration. Sign in to save trackers.",
+    "keywords": [
+      "senior",
+      "elderly",
+      "grandmother",
+      "grandfather",
+      "older",
+      "mobility",
+      "balance"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "natural",
+    "title": "Natural Wellness",
+    "path": "/natural-wellness",
+    "text": "Find food and lifestyle guidance by concern. Read the evidence, precautions and when to get care. Do not replace prescribed medication.",
+    "keywords": [
+      "remedies",
+      "traditional",
+      "herbal",
+      "teas",
+      "wellness",
+      "fruit"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "water",
+    "title": "Hydration",
+    "path": "/senior-wellness?section=hydration",
+    "text": "Open Senior Wellbeing and choose Hydration. Review the amount and save it yourself. Follow any personal fluid restriction.",
+    "keywords": [
+      "water",
+      "intake",
+      "drink",
+      "hydration",
+      "tracker"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "sleep",
+    "title": "Sleep",
+    "path": "/senior-wellness?section=sleep",
+    "text": "Use the sleep tracker under Senior Wellbeing to review or record sleep hours.",
+    "keywords": [
+      "sleep",
+      "track",
+      "hours"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "companion",
+    "title": "AI Companion",
+    "path": "/ai-companion",
+    "text": "Ask about FitLife tools and view or clear chat history. Keep health records out of navigation prompts.",
+    "keywords": [
+      "assistant",
+      "chat",
+      "help",
+      "messages"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "preference",
+    "title": "Preferences",
+    "path": "/preference",
+    "text": "Choose your fitness preferences and review before saving.",
+    "keywords": [
+      "settings",
+      "goals"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "onboarding",
+    "title": "Personalize",
+    "path": "/onboarding",
+    "text": "Follow the setup steps to personalize your training profile.",
+    "keywords": [
+      "setup",
+      "onboarding"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "faq",
+    "title": "FAQ",
+    "path": "/faq",
+    "text": "Browse common questions and expand an answer.",
+    "keywords": [
+      "help",
+      "questions",
+      "support"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "privacy",
+    "title": "Privacy",
+    "path": "/privacy",
+    "text": "Review data handling, camera processing and privacy options.",
+    "keywords": [
+      "data",
+      "security",
+      "personal",
+      "information"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "terms",
+    "title": "Terms",
+    "path": "/terms",
+    "text": "Read the FitLife terms before using wellness guidance.",
+    "keywords": [
+      "terms",
+      "conditions",
+      "legal"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "contact",
+    "title": "Contact",
+    "path": "/contact",
+    "text": "Open the contact form for support and review your message before submitting.",
+    "keywords": [
+      "help",
+      "support",
+      "contact",
+      "team"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "testimonials",
+    "title": "Testimonials",
+    "path": "/testimonials",
+    "text": "Read community feedback and share your experience.",
+    "keywords": [
+      "reviews",
+      "stories"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "login",
+    "title": "Sign in",
+    "path": "/login",
+    "text": "Enter your email and password or choose Google if configured.",
+    "keywords": [
+      "login",
+      "sign",
+      "in"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "register",
+    "title": "Create account",
+    "path": "/register",
+    "text": "Register with your own email and password. Keep passwords out of chat.",
+    "keywords": [
+      "sign",
+      "up",
+      "join",
+      "register"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "welcome",
+    "title": "Welcome",
+    "path": "/welcome",
+    "text": "After signup, personalize your plan or open Today.",
+    "keywords": [
+      "welcome",
+      "new",
+      "user"
+    ],
+    "role": "guest"
+  },
+  {
+    "id": "admin",
+    "title": "Admin dashboard",
+    "path": "/admin",
+    "text": "Administrators can view operational totals, account status and audit history. This assistant cannot change privileges.",
+    "keywords": [
+      "admin",
+      "dashboard"
+    ],
+    "role": "admin"
+  },
+  {
+    "id": "logout",
+    "title": "Signing out",
+    "path": "/profile",
+    "text": "Use the account menu and choose Sign out yourself.",
+    "keywords": [
+      "log",
+      "out",
+      "sign",
+      "out"
+    ],
+    "role": "member"
+  }
+]

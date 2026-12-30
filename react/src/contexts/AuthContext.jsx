@@ -4,6 +4,8 @@ import { eventBus } from '../utils/eventBus';
 
 const AuthContext = createContext();
 
+// The provider and its context hook intentionally share one module.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -40,7 +42,7 @@ export const AuthProvider = ({ children }) => {
         if (ApiService.isAuthenticated()) {
           const userData = await ApiService.getProfile();
           setUser(userData);
-          if (googleToken) window.location.replace('/profile');
+          if (googleToken) window.location.replace(userData.isAdmin === true ? '/admin' : '/today');
         }
       } catch {
         ApiService.logout();

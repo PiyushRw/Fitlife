@@ -1,0 +1,326 @@
+[
+  {
+    "id": "hypertension",
+    "title": "High blood pressure (hypertension)",
+    "text": "For high blood pressure, lower-sodium DASH meals can include bananas, guava and kiwi. No fruit replaces medication. Ask before increasing potassium with kidney disease, ACE inhibitors, ARBs or spironolactone. Very high pressure with chest pain, weakness or trouble breathing is an emergency.",
+    "keywords": [
+      "high bp",
+      "raised blood pressure",
+      "fruits",
+      "vegetables",
+      "diet",
+      "dash",
+      "salt",
+      "sodium",
+      "potassium",
+      "guava",
+      "kiwi",
+      "bananas",
+      "apricots",
+      "melon",
+      "fruit for high blood pressure",
+      "fruits for hypertension",
+      "high blood pressure diet",
+      "blood pressure foods"
+    ],
+    "categories": [
+      "Nutrition",
+      "Produce",
+      "Lifestyle"
+    ],
+    "grade": "Strong",
+    "limits": "Evidence supports the lower-sodium DASH eating pattern, not a particular fruit as a treatment.",
+    "use": "If potassium is safe for you, swap a salty snack for a banana, guava, kiwi, apricots or cantaloupe. Build meals around vegetables and whole grains too.",
+    "allergies": "Skip any fruit you react to. Choose a tolerated alternative.",
+    "avoid": "With kidney disease or high potassium, ask your care team before increasing potassium. Check before using potassium salt substitutes.",
+    "interactions": "ACE inhibitors, ARBs such as losartan and potassium-sparing diuretics such as spironolactone can raise potassium. Keep taking prescribed treatment.",
+    "clinician": "Outside pregnancy, if the top number is over 180 or the bottom over 120 mm Hg without symptoms, repeat after at least one minute. If still that high, contact a clinician immediately. In pregnancy seek prompt advice for raised readings instead of using this cutoff.",
+    "emergency": "Call emergency services now for very high pressure with chest pain, shortness of breath, weakness, vision changes or trouble speaking. Do not wait for another reading.",
+    "sources": [
+      {
+        "title": "DASH - DASH Eating Plan | NHLBI, NIH",
+        "url": "https://www.nhlbi.nih.gov/health/dash-eating-plan"
+      },
+      {
+        "title": "How Potassium Can Help Prevent or Treat High Blood Pressure | American Heart Association",
+        "url": "https://www.heart.org/en/health-topics/high-blood-pressure/changes-you-can-make-to-manage-high-blood-pressure/how-potassium-can-help-control-high-blood-pressure"
+      },
+      {
+        "title": "Potassium - Consumer · NIH",
+        "url": "https://ods.od.nih.gov/factsheets/Potassium-Consumer/"
+      },
+      {
+        "title": "When To Call 911 About High Blood Pressure | American Heart Association",
+        "url": "https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure"
+      },
+      {
+        "title": "Pre-eclampsia · NHS",
+        "url": "https://www.nhs.uk/conditions/pre-eclampsia/"
+      }
+    ]
+  },
+  {
+    "id": "constipation",
+    "title": "Constipation",
+    "text": "For uncomplicated constipation, gradually add fibre from oats and apples, with water within your fluid allowance. Ask before using psyllium with medicines or swallowing problems. Sudden severe abdominal pain or pain with inability to pass stool or gas needs emergency care.",
+    "keywords": [
+      "hard stools",
+      "hard poo",
+      "straining",
+      "irregular bowel movements",
+      "fibre",
+      "fiber",
+      "apples",
+      "oats",
+      "water",
+      "constipation relief"
+    ],
+    "categories": [
+      "Nutrition",
+      "Produce",
+      "Drinks",
+      "Lifestyle"
+    ],
+    "grade": "Guidance",
+    "limits": "Gradual dietary changes may take days or longer. They cannot clear a suspected bowel obstruction.",
+    "use": "Try oats with sliced apple or raspberries. Add fibre gradually, drink water within your usual allowance and take a daily walk if able.",
+    "allergies": "Avoid grains and fruits you are allergic to. Psyllium powder can also cause allergic reactions.",
+    "avoid": "Do not start a fibre supplement on your own if you have swallowing problems or a history of bowel blockage.",
+    "interactions": "Ask a pharmacist how to space psyllium and your other medicines. Opioid painkillers can cause constipation. Do not stop prescriptions yourself.",
+    "clinician": "See a clinician for blood in stool, recurring constipation, unexplained weight loss or no improvement with self-care.",
+    "emergency": "Seek emergency care for sudden severe abdominal pain, or abdominal pain with a complete inability to pass stool or gas.",
+    "sources": [
+      {
+        "title": "Constipation · NHS",
+        "url": "https://www.nhs.uk/conditions/constipation/"
+      },
+      {
+        "title": "Psyllium: MedlinePlus Drug Information",
+        "url": "https://medlineplus.gov/druginfo/meds/a601104.html"
+      },
+      {
+        "title": "Stomach ache · NHS",
+        "url": "https://www.nhs.uk/symptoms/stomach-ache/"
+      },
+      {
+        "title": "Ispaghula husk: a laxative medicine to treat constipation · NHS",
+        "url": "https://www.nhs.uk/medicines/ispaghula-husk/"
+      }
+    ]
+  },
+  {
+    "id": "nausea",
+    "title": "Nausea",
+    "text": "For nausea, try small cold sips and smaller meals. Ginger tea is a comfort option, not a proven treatment. Avoid if allergic and check with a clinician about medicines or pregnancy first. Sudden nausea with chest tightness or breathlessness is an emergency.",
+    "keywords": [
+      "feeling sick",
+      "queasy",
+      "upset stomach",
+      "ginger tea",
+      "vomiting",
+      "morning sickness"
+    ],
+    "categories": [
+      "Herbs",
+      "Teas",
+      "Drinks",
+      "Traditions",
+      "Nutrition"
+    ],
+    "grade": "Limited",
+    "limits": "Ginger is a traditional digestive remedy. Some evidence concerns pregnancy-related nausea, mostly from supplements. It does not establish a tea dose or benefit for every cause.",
+    "use": "Sip a cold drink and try smaller meals more often. If ginger suits you, try ginger tea as a comfort drink.",
+    "allergies": "Avoid ginger if allergic. Stop if it irritates your mouth or throat.",
+    "avoid": "Ginger can cause heartburn or diarrhoea. Ask a clinician before herbal use in pregnancy or while breastfeeding.",
+    "interactions": "Ask a pharmacist about your medicines before using ginger products. Do not substitute concentrated supplements for tea.",
+    "clinician": "Get advice if nausea lasts more than a few days or keeps returning. Seek urgent help for reduced urination or lasting dizziness on standing.",
+    "emergency": "Call emergency services for sudden nausea with tight or heavy chest pain, pain spreading to the jaw or arms, or shortness of breath.",
+    "sources": [
+      {
+        "title": "Feeling sick (nausea) · NHS",
+        "url": "https://www.nhs.uk/symptoms/feeling-sick-nausea/"
+      },
+      {
+        "title": "Ginger: Usefulness and Safety | NCCIH",
+        "url": "https://www.nccih.nih.gov/health/ginger"
+      },
+      {
+        "title": "Dehydration · NHS",
+        "url": "https://www.nhs.uk/conditions/dehydration/"
+      }
+    ]
+  },
+  {
+    "id": "insomnia",
+    "title": "Trouble sleeping (insomnia)",
+    "text": "For insomnia, keep a regular wake time and wind down before bed. Chamomile tea is not proven for insomnia. Avoid it with ragweed allergy and check first with warfarin or sedatives. Never drive sleepy. Call emergency services for throat swelling or severe breathing difficulty.",
+    "keywords": [
+      "poor sleep",
+      "cannot sleep",
+      "waking up",
+      "sleepless",
+      "chamomile tea",
+      "bedtime",
+      "restless",
+      "falling asleep"
+    ],
+    "categories": [
+      "Lifestyle",
+      "Herbs",
+      "Teas",
+      "Traditions"
+    ],
+    "grade": "Guidance",
+    "limits": "Regular sleep habits are recommended. Evidence for the traditional use of chamomile tea for insomnia is insufficient.",
+    "use": "Get up at the same time each day. Set aside an hour to wind down with a book. Avoid caffeinated tea and coffee for at least six hours before bed.",
+    "allergies": "Avoid chamomile if allergic to it or related plants such as ragweed or daisies.",
+    "avoid": "Do not drive when sleepy. Ask before using herbal sleep products during pregnancy or breastfeeding.",
+    "interactions": "Chamomile has reported interactions with warfarin and may interact with sedatives. Ask your pharmacist before combining them.",
+    "clinician": "If sleep changes do not help, problems last months or daily life is hard to manage, ask about cognitive behavioural therapy.",
+    "emergency": "After any herbal product, sudden tongue or throat swelling or struggling to breathe needs emergency services immediately.",
+    "sources": [
+      {
+        "title": "Insomnia · NHS",
+        "url": "https://www.nhs.uk/conditions/insomnia/"
+      },
+      {
+        "title": "Chamomile: Usefulness and Safety | NCCIH",
+        "url": "https://www.nccih.nih.gov/health/chamomile"
+      },
+      {
+        "title": "Anaphylaxis · NHS",
+        "url": "https://www.nhs.uk/conditions/anaphylaxis/"
+      }
+    ]
+  },
+  {
+    "id": "cough",
+    "title": "Cough",
+    "text": "Warm lemon and honey may soothe a cough but evidence is limited. Avoid allergens and never give honey under age one. Check for overlapping antihistamines in cough medicines. Severe breathlessness or coughing up more than a few spots of blood is an emergency.",
+    "keywords": [
+      "cold",
+      "dry cough",
+      "sore throat",
+      "lemon",
+      "honey",
+      "tickly cough",
+      "phlegm"
+    ],
+    "categories": [
+      "Drinks",
+      "Traditions",
+      "Produce"
+    ],
+    "grade": "Limited",
+    "limits": "Warm lemon and honey is a traditional comfort drink. Evidence for cough relief is limited and it does not treat the underlying cause.",
+    "use": "Squeeze half a lemon into a mug of boiled water. Stir in one or two teaspoons of honey and let it cool until comfortably warm.",
+    "allergies": "Avoid honey or citrus if allergic. Plain water is an alternative.",
+    "avoid": "Never give honey to a baby under one year. Keep hot drinks away from children.",
+    "interactions": "Check night cough remedies with a pharmacist. Some contain diphenhydramine, which may interact with other antihistamines or sedating medicines.",
+    "clinician": "See a clinician after three weeks. Seek urgent help for worsening cough, chest pain, breathing difficulty or even small streaks of blood.",
+    "emergency": "Call emergency services if gasping, unable to speak due to breathlessness, coughing up more than a few spots of blood or coughing blood with chest pain.",
+    "sources": [
+      {
+        "title": "Cough · NHS",
+        "url": "https://www.nhs.uk/symptoms/cough/"
+      },
+      {
+        "title": "Diphenhydramine: an antihistamine for allergies and sleep problems · NHS",
+        "url": "https://www.nhs.uk/medicines/diphenhydramine/"
+      },
+      {
+        "title": "Coughing up blood · NHS",
+        "url": "https://www.nhs.uk/symptoms/coughing-up-blood/"
+      },
+      {
+        "title": "Shortness of breath · NHS",
+        "url": "https://www.nhs.uk/symptoms/shortness-of-breath/"
+      }
+    ]
+  },
+  {
+    "id": "reflux",
+    "title": "Heartburn and acid reflux",
+    "text": "For heartburn, try smaller meals and stop eating three to four hours before bed. Ask about antacid interactions and sodium restrictions. Food sticking needs medical review. Sudden persistent chest discomfort may be a heart attack: call emergency services.",
+    "keywords": [
+      "gerd",
+      "gord",
+      "acidity",
+      "sour taste",
+      "burning chest",
+      "indigestion",
+      "coffee",
+      "antacid"
+    ],
+    "categories": [
+      "Nutrition",
+      "Lifestyle",
+      "Drinks"
+    ],
+    "grade": "Guidance",
+    "limits": "Food triggers vary. Meal timing may ease symptoms but cannot tell reflux from a heart problem.",
+    "use": "Try smaller meals and finish eating three to four hours before bed. If coffee triggers burning, try water instead.",
+    "allergies": "Choose foods you tolerate. Avoid known allergens rather than testing them as triggers.",
+    "avoid": "Avoid your own triggers. Check antacid ingredients with a pharmacist if you must restrict sodium.",
+    "interactions": "Antacids can interfere with other medicines. Ask a pharmacist how far apart to take them. Do not stop prescribed treatment.",
+    "clinician": "See a clinician for heartburn most days, food sticking, frequent vomiting, unexplained weight loss or symptoms despite self-care.",
+    "emergency": "Call emergency services for sudden chest discomfort that does not go away, even if it feels like indigestion, or chest pain with sweating or breathlessness.",
+    "sources": [
+      {
+        "title": "Heartburn and acid reflux · NHS",
+        "url": "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/"
+      },
+      {
+        "title": "Antacids · NHS",
+        "url": "https://www.nhs.uk/medicines/antacids/"
+      },
+      {
+        "title": "Chest pain · NHS",
+        "url": "https://www.nhs.uk/symptoms/chest-pain/"
+      }
+    ]
+  },
+  {
+    "id": "bloating",
+    "title": "Bloating and trapped gas",
+    "text": "For bloating, try smaller meals and fewer fizzy drinks. Peppermint tea is unproven and peppermint oil can cause heartburn. Check herbal products against prescriptions. Sudden severe abdominal pain or vomiting blood needs emergency care.",
+    "keywords": [
+      "bloated stomach",
+      "wind",
+      "gassy",
+      "gas",
+      "abdominal fullness",
+      "peppermint tea",
+      "ibs",
+      "irritable bowel syndrome"
+    ],
+    "categories": [
+      "Nutrition",
+      "Lifestyle",
+      "Teas",
+      "Herbs"
+    ],
+    "grade": "Guidance",
+    "limits": "Smaller meals are a self-care option. Limited research on coated peppermint oil capsules for adult IBS does not show that peppermint tea relieves bloating.",
+    "use": "Try smaller meals more often, chew with your mouth closed and cut down on fizzy drinks. Gentle movement may help.",
+    "allergies": "Avoid peppermint if allergic. Check blends for other allergens.",
+    "avoid": "Peppermint oil can worsen heartburn. Do not use concentrated oil as a substitute for tea.",
+    "interactions": "Indigestion medicines such as antacids can interfere with peppermint oil capsules. Check timing with a pharmacist before combining them.",
+    "clinician": "Get recurring bloating or unexplained weight loss checked. Seek urgent help for bloating with vomiting, abdominal pain or constipation.",
+    "emergency": "Seek emergency care for sudden severe abdominal pain, vomiting blood or vomit that looks like coffee grounds.",
+    "sources": [
+      {
+        "title": "Bloating · NHS",
+        "url": "https://www.nhs.uk/symptoms/bloating/"
+      },
+      {
+        "title": "Peppermint Oil: Usefulness and Safety | NCCIH",
+        "url": "https://www.nccih.nih.gov/health/peppermint-oil"
+      },
+      {
+        "title": "Taking peppermint oil with other medicines and herbal supplements · NHS",
+        "url": "https://www.nhs.uk/medicines/peppermint-oil/taking-peppermint-oil-with-other-medicines-and-herbal-supplements/"
+      }
+    ]
+  }
+]

@@ -42,7 +42,7 @@ const Onboarding = () => {
       return () => clearTimeout(timer);
     } else if (showOverview && countdown === 0) {
       setTimeout(() => {
-        navigate('/profile');
+        navigate('/today');
       }, 1000);
     }
   }, [showOverview, countdown, navigate]);

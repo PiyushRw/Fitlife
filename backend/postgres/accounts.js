@@ -1,6 +1,6 @@
 import { accountView, publicView } from './profile.js';
 
-const accountFields = 'id, first_name, last_name, email, profile, is_active, email_verified, last_login, created_at, updated_at';
+const accountFields = 'id, first_name, last_name, email, profile, is_active, is_admin, email_verified, last_login, created_at, updated_at';
 
 export function accounts(db) {
   const first = async (sql, values) => (await db.query(sql, values)).rows[0];

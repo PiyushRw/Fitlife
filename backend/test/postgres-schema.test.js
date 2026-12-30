@@ -16,12 +16,15 @@ test('migrations install a private relational schema in disposable PostgreSQL', 
     migrated = true;
     assert.ok(applied.includes('202612060001_fitlife.sql'));
     assert.ok(applied.includes('202612060002_testimonial_moderation.sql'));
+    assert.ok(applied.includes('202612060003_admin_audit.sql'));
+    assert.ok(applied.includes('202612060004_form_coach.sql'));
+    assert.ok(applied.includes('202612170001_workout_journals.sql'));
     assert.deepEqual(await postgres.migrate(url.href), applied);
     const result = await pool.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'fitlife' AND rowsecurity ORDER BY tablename`);
     assert.deepEqual(result.rows.map(row => row.tablename), [
-      'chats', 'contact_messages', 'daily_intakes', 'exercises', 'food_items', 'meal_foods', 'meals',
+      'admin_audit', 'chats', 'contact_messages', 'daily_intakes', 'exercises', 'food_items', 'form_coach_sessions', 'meal_foods', 'meals',
       'nutrition_plan_meals', 'nutrition_plans', 'schema_migrations', 'testimonials', 'users',
-      'workout_exercises', 'workouts',
+      'wellbeing_days', 'wellbeing_profiles', 'workout_exercises', 'workout_journals', 'workouts',
     ]);
     const email = `${ids[0]}@example.test`;
     await pool.query(`INSERT INTO fitlife.users (id, email, first_name, password_hash) VALUES ($1, $2, 'Fixture', 'fixture-hash')`, [ids[0], email]);

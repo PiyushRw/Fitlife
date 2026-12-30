@@ -1,0 +1,49 @@
+.training-page .journal-main { min-width: 0; }
+.training-session {
+  margin: 1.5rem 0 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--journal-panel);
+  border-radius: var(--journal-radius);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 5rem;
+}
+.training-session h2, .training-session h3 { font: 700 clamp(2rem, 4vw, 3rem)/1 var(--journal-display); }
+.training-session h2 + p { margin-top: .6rem; }
+.training-session > * + * { margin-top: 1.15rem; }
+.training-session .journal-notice:empty { display: none; }
+.training-line, .training-progress, .training-link, .training-auto { display: flex; align-items: center; gap: .65rem; }
+.training-line { justify-content: space-between; flex-wrap: wrap; }
+.training-line > * { min-width: 0; }
+.training-link { min-height: 44px; font-size: .9rem; color: var(--journal-muted); font-weight: 650; }
+.training-link:hover { color: var(--journal-accent); }
+.training-progress, .training-label { font-size: .82rem; font-weight: 700; color: var(--journal-accent); }
+.training-label { text-transform: uppercase; letter-spacing: .08em; margin-bottom: .35rem; }
+.training-progress progress { flex: 1; height: .45rem; min-width: 0; border: 0; background: var(--journal-line); }
+.training-progress progress::-webkit-progress-bar { background: var(--journal-line); }
+.training-progress progress::-webkit-progress-value { background: var(--journal-accent); }
+.training-auto { white-space: nowrap; font-size: .875rem; }
+.training-auto select.journal-field { width: auto; margin: 0; }
+.training-rest strong { font: 700 1.8rem/1 var(--journal-display); color: var(--journal-accent); margin-right: auto; }
+.training-log { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem; align-items: end; }
+.training-log label { min-width: 0; font-weight: 650; font-size: .875rem; }
+.training-log .journal-field, .training-log .journal-action { height: 3.6rem; }
+.training-log .journal-field { margin-top: .3rem; font: 700 1.7rem/1 var(--journal-display); }
+.training-log + p { font-size: .85rem; margin-top: .35rem; }
+.training-row { border-top: 1px solid var(--journal-line); padding: .85rem 0; }
+.training-row strong { margin-right: auto; }
+.training-row .journal-icon { flex-shrink: 0; }
+.training-sets { display: flex; flex-wrap: wrap; gap: .45rem 1.2rem; }
+.training-sets li { display: flex; align-items: center; gap: .45rem; margin-top: .45rem; font-size: .85rem; color: var(--journal-muted); }
+.training-sets svg { color: var(--journal-accent); }
+.training-page .journal-main .journal-panel { margin: 0; background: transparent; border: 0; border-bottom: 1px solid var(--journal-line); border-radius: 0; padding: 1.2rem 0; }
+.training-page .journal-coach-callout p { max-width: 56ch; }
+.training-page .journal-secondary { overflow-wrap: anywhere; }
+@media (max-width: 42rem) {
+  .training-log { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .training-log .journal-action { grid-column: 1/-1; }
+  .training-rest strong { width: 100%; }
+  .training-rest .journal-secondary { padding-inline: .5rem; flex-grow: 1; }
+  .training-row strong { width: 100%; }
+  .training-session > .training-line > .journal-action { width: 100%; }
+}

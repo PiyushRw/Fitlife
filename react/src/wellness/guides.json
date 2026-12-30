@@ -1,0 +1,136 @@
+[
+  {
+    "id": "start",
+    "title": "Where should I start?",
+    "text": "From Home, open Training to build a session or Nutrition to plan meals and log food. Ask the AI Companion a text question without signing in.",
+    "path": "/",
+    "role": "guest",
+    "keywords": [
+      "getting started",
+      "home page"
+    ]
+  },
+  {
+    "id": "account",
+    "title": "What needs an account?",
+    "text": "Sign in for your profile, saved plans and food log. New users can register first.",
+    "path": "/login",
+    "role": "guest",
+    "keywords": [
+      "sign in",
+      "login"
+    ]
+  },
+  {
+    "id": "estimate",
+    "title": "How accurate is food photo analysis?",
+    "text": "A photo gives an estimate, not a measurement. Review portions and nutrition estimates before adding a meal to the food log.",
+    "path": "/nutrition",
+    "role": "guest",
+    "keywords": [
+      "picture",
+      "calories",
+      "macros"
+    ]
+  },
+  {
+    "id": "plans",
+    "title": "How does FitLife personalize plans?",
+    "text": "FitLife uses goals, preferences and fitness level to tailor workout and nutrition plans.",
+    "path": "/faq",
+    "role": "guest",
+    "keywords": [
+      "customized"
+    ]
+  },
+  {
+    "id": "trial",
+    "title": "Is a paid subscription required to try FitLife?",
+    "text": "This app does not provide a paid checkout or trial timer. You can explore public guides without an account.",
+    "path": "/faq",
+    "role": "guest",
+    "keywords": [
+      "duration",
+      "price"
+    ]
+  },
+  {
+    "id": "equipment",
+    "title": "What equipment do I need?",
+    "text": "Choose movements that suit your available equipment. For chair exercises use a sturdy chair without wheels on a clear, level floor.",
+    "path": "/faq",
+    "role": "guest",
+    "keywords": [
+      "bodyweight",
+      "gear"
+    ]
+  },
+  {
+    "id": "tracking",
+    "title": "How does nutrition tracking work?",
+    "text": "Open Nutrition to log meals and review calorie and macronutrient totals. Check any photo estimate before saving.",
+    "path": "/faq",
+    "role": "guest",
+    "keywords": [
+      "food diary",
+      "macros"
+    ]
+  },
+  {
+    "id": "medical",
+    "title": "Medical conditions and exercise",
+    "text": "FitLife gives general fitness guidance, not diagnosis or treatment. Consult a healthcare professional before starting a new exercise or diet program, especially with a medical condition.",
+    "path": "/faq",
+    "role": "guest",
+    "keywords": [
+      "clinician",
+      "doctor",
+      "injury"
+    ]
+  },
+  {
+    "id": "cancel",
+    "title": "How do I cancel a subscription?",
+    "text": "FitLife does not provide a billing portal here. If you purchased a subscription elsewhere, use the original provider or contact support. Never send payment details in chat.",
+    "path": "/faq",
+    "role": "guest",
+    "keywords": [
+      "cancellation",
+      "billing"
+    ]
+  },
+  {
+    "id": "camera",
+    "title": "Form Coach camera setup",
+    "text": "Open Workouts → Form Coach → Start camera on localhost or HTTPS. Allow camera access and keep your whole body in view. Try the manual exercise picker if auto detection confuses movements. Manual logging works without a camera.",
+    "path": "/workout",
+    "role": "guest",
+    "keywords": [
+      "pose",
+      "permission",
+      "recognition"
+    ]
+  },
+  {
+    "id": "frames",
+    "title": "Form Coach camera privacy",
+    "text": "Camera frames stay in the browser. The first run needs network access to load the pose model and browser runtime.",
+    "path": "/workout",
+    "role": "guest",
+    "keywords": [
+      "video",
+      "local processing"
+    ]
+  },
+  {
+    "id": "journal",
+    "title": "Workout journal and Form Coach history",
+    "text": "Under Workout → Form Coach history, use older and newer controls to browse saved summaries. Expand Session details for sets, incomplete reps and cue counts. Planks use hold time rather than reps.",
+    "path": "/workout",
+    "role": "member",
+    "keywords": [
+      "session history",
+      "saved coaching cues"
+    ]
+  }
+]

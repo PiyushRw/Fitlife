@@ -1,3 +1,5 @@
+import { guideRoute } from '../rag/routes.js';
+import { wellbeing } from './wellbeing.js';
 import express from 'express';
 import asyncHandler from 'express-async-handler';
 import cors from 'cors';
@@ -12,9 +14,12 @@ import AppError from '../utils/appError.js';
 import { accounts } from './accounts.js';
 import { cleanText, isObject, names, preferencesView, profilePatch } from './profile.js';
 import { workoutRouter } from './workouts.js';
+import { journalRouter } from './journal.js';
+import { formCoachRouter } from './form-coach.js';
 import { nutritionRouter } from './nutrition.js';
 import { assistantRouters } from './assistant.js';
 import { testimonialRouter } from './testimonials.js';
+import { adminRouter } from './admin.js';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const emailPattern = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
@@ -32,7 +37,7 @@ const sendUser = (res, user, message) => {
   res.json({ success: true, ...(message && { message }), data: { user } });
 };
 
-function apiRouter(db, { google, analyzeFood, generateAI }) {
+function apiRouter(db, { google, analyzeFood, generateAI, youtube }) {
   const router = express.Router();
   const store = accounts(db);
   const tokenFor = id => jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -52,6 +57,8 @@ function apiRouter(db, { google, analyzeFood, generateAI }) {
     if (!req.user) throw new AppError('Not authorized to access this route', 401);
     next();
   });
+  router.post('/guide',rateLimit({windowMs:60000,limit:30}),asyncHandler(guideRoute(db,authenticatedUser)));
+  router.route('/wellbeing').get(protect,asyncHandler(wellbeing(db))).put(protect,asyncHandler(wellbeing(db)));
   const sendSession = (res, status, user, message) => res.status(status).json({
     success: true, message, data: { user, token: tokenFor(user._id) },
   });
@@ -137,21 +144,36 @@ function apiRouter(db, { google, analyzeFood, generateAI }) {
   router.get('/users/stats', protect, (req, res) => {
     res.json({ success: true, data: { user: req.user, stats: { totalWorkouts: 0, totalCalories: 0, streakDays: 0 } } });
   });
+  router.use('/workouts/journal', journalRouter(db, protect));
+  router.use('/workouts/form-coach', formCoachRouter(db, { protect, youtube }));
   router.use('/workouts', workoutRouter(db, { protect, authenticatedUser }));
   router.use('/nutrition', nutritionRouter(db, { protect, authenticatedUser, analyzeFood }));
   const { assistant, fitness } = assistantRouters(db, { protect, generateAI });
   router.use('/ai-assistant', assistant);
   router.use('/fitness-advice', fitness);
   router.use('/testimonials', testimonialRouter(db, protect));
+  router.use('/admin', adminRouter(db, protect));
   return router;
 }
 
-export function createPostgresApp({ db = database, google, analyzeFood, generateAI } = {}) {
+export function createPostgresApp({ db = database, google, analyzeFood, generateAI, youtube } = {}) {
   const app = express();
   app.use(helmet(), compression());
   const origins = [process.env.FRONTEND_URL, 'http://localhost:5173', 'http://localhost:3000'];
   app.use(cors({ origin: origins.filter(Boolean), credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'] }));
+  app.use(['/api/v1/guide','/api/v1/wellbeing'], (req,res,next)=>{
+    if (['POST','PUT'].includes(req.method) && !req.is('application/json')) return next(new AppError('JSON required',415));
+    next();
+  },express.json({limit:'16kb',inflate:false}));
+  app.put('/api/v1/workouts/journal', (req, res, next) => {
+    if (!req.is('application/json')) return next(new AppError('Workout journals require application/json', 415));
+    next();
+  }, express.json({ limit: '1mb', inflate: false }));
+  app.post('/api/v1/workouts/form-coach/sessions', (req, res, next) => {
+    if (!req.is('application/json')) return next(new AppError('Form coach sessions require application/json', 415));
+    next();
+  }, express.json({ limit: '16kb', inflate: false }));
   app.use(express.json({ limit: '10mb' }), express.urlencoded({ extended: true, limit: '10mb' }));
 
   app.get('/api/health', (req, res) => res.json({ success: true, status: 'healthy', message: 'FitLife API is running' }));
@@ -164,7 +186,7 @@ export function createPostgresApp({ db = database, google, analyzeFood, generate
         AND (SELECT bool_and(has_column_privilege('fitlife.users', col, 'INSERT'))
           FROM unnest(ARRAY['first_name','last_name','email','password_hash','profile','google_subject','email_verified']) AS cols(col))
         AND (SELECT bool_and(has_column_privilege('fitlife.users', col, 'UPDATE'))
-          FROM unnest(ARRAY['first_name','last_name','password_hash','profile','last_login','updated_at']) AS cols(col))
+          FROM unnest(ARRAY['first_name','last_name','password_hash','profile','last_login','updated_at','is_active']) AS cols(col))
         AND has_table_privilege('fitlife.contact_messages', 'SELECT')
         AND has_table_privilege('fitlife.contact_messages', 'INSERT')
         AND (SELECT bool_and(has_table_privilege(table_name, privilege)) FROM (VALUES
@@ -177,8 +199,17 @@ export function createPostgresApp({ db = database, google, analyzeFood, generate
           ('fitlife.food_items', 'SELECT'), ('fitlife.food_items', 'INSERT'),
           ('fitlife.chats', 'SELECT'), ('fitlife.chats', 'INSERT'), ('fitlife.chats', 'DELETE'),
           ('fitlife.testimonials', 'SELECT'), ('fitlife.testimonials', 'INSERT'), ('fitlife.testimonials', 'UPDATE'), ('fitlife.testimonials', 'DELETE'),
-          ('fitlife.daily_intakes', 'SELECT'), ('fitlife.daily_intakes', 'INSERT'), ('fitlife.daily_intakes', 'UPDATE')) AS grants(table_name, privilege)) AS ready`,
-      [['202612060001_fitlife.sql', '202612060002_testimonial_moderation.sql']]);
+          ('fitlife.daily_intakes', 'SELECT'), ('fitlife.daily_intakes', 'INSERT'), ('fitlife.daily_intakes', 'UPDATE'),
+          ('fitlife.admin_audit', 'SELECT'), ('fitlife.admin_audit', 'INSERT'),
+          ('fitlife.wellbeing_days', 'SELECT'),
+          ('fitlife.wellbeing_days', 'INSERT'),
+          ('fitlife.wellbeing_days', 'UPDATE'),
+          ('fitlife.wellbeing_profiles', 'SELECT'),
+          ('fitlife.wellbeing_profiles', 'INSERT'),
+          ('fitlife.wellbeing_profiles', 'UPDATE'),
+          ('fitlife.workout_journals', 'SELECT'), ('fitlife.workout_journals', 'INSERT'), ('fitlife.workout_journals', 'UPDATE'),
+          ('fitlife.form_coach_sessions', 'SELECT'), ('fitlife.form_coach_sessions', 'INSERT')) AS grants(table_name, privilege)) AS ready`,
+      [['202612060001_fitlife.sql', '202612060002_testimonial_moderation.sql', '202612060003_admin_audit.sql', '202612060004_form_coach.sql', '202612170001_workout_journals.sql','202612180001_wellbeing.sql']]);
       if (row.ready) return res.json({ success: true, database: 'postgresql', status: 'ready' });
     } catch { /* Connection and schema details stay server-side. */ }
     res.status(503).json({ success: false, database: 'postgresql', status: 'unavailable' });
@@ -190,7 +221,7 @@ export function createPostgresApp({ db = database, google, analyzeFood, generate
     standardHeaders: true, legacyHeaders: false,
     message: { success: false, error: 'Too many requests from this IP, please try again later.' },
   }));
-  app.use('/api/v1', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, apiRouter(db, { google, analyzeFood, generateAI }));
+  app.use('/api/v1', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, apiRouter(db, { google, analyzeFood, generateAI, youtube }));
 
   app.post('/api/v1/contact', asyncHandler(async (req, res) => {
     const [name, email, subject, message] = ['name', 'email', 'subject', 'message'].map(key => cleanText(req.body?.[key]));
@@ -205,7 +236,7 @@ export function createPostgresApp({ db = database, google, analyzeFood, generate
     if (res.headersSent) return next(error);
     if (error instanceof DatabaseUnavailable) return res.status(503).json({ success: false, error: error.message });
     if (error instanceof AppError) return res.status(error.statusCode).json({ success: false, error: error.message });
-    if (error.status === 400 || error.status === 413) {
+    if (error.status === 400 || error.status === 413 || error.status === 415) {
       return res.status(error.status).json({ success: false, error: 'Invalid request body' });
     }
     res.status(500).json({ success: false, error: 'Internal Server Error' });

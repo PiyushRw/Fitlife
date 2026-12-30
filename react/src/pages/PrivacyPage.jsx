@@ -11,6 +11,9 @@ const PrivacyPage = () => {
       title: "Information We Collect",
       content: (
         <div className="space-y-4">
+          <p>Senior Wellbeing stores the settings, reminders and dated entries you save with your account. Training syncs completed sets and partial progress separately from optional Coach reports.</p>
+          <p>The floating Guide processes questions on FitLife’s server and keeps the conversation in this tab. With permission, fixed navigation labels can go to Gemini. Questions, health entries and chat history are not included in those calls. Guide selections can appear in browser history.</p>
+          <p>AI Companion text conversations are saved on this device and, when signed in, in your account. Use Clear history there to remove them. Uploading a workout photo is separate: sending it requests external image analysis.</p>
           <p>We collect information to provide better services to all our users. The types of information we collect include:</p>
           <ul className="list-disc pl-6 space-y-2">
             <li><strong>Personal Information:</strong> Name, email, date of birth, and contact details</li>
@@ -18,6 +21,16 @@ const PrivacyPage = () => {
             <li><strong>Device Information:</strong> Device type, operating system, and unique device identifiers</li>
             <li><strong>Usage Data:</strong> How you interact with our services and features</li>
           </ul>
+        </div>
+      )
+    },
+    {
+      icon: <FaShieldAlt className="text-2xl" />,
+      title: "Form Coach Camera and Workout History",
+      content: (
+        <div className="space-y-4">
+          <p>Form Coach asks for camera permission when you start it. It processes camera frames and pose landmarks on your device; FitLife does not record, upload, or store them.</p>
+          <p>If you sign in and choose to save a session, FitLife stores the workout summary with your account. This includes duration, recognized exercises, counts, hold time, and form cues, not images or landmarks. You can log workouts manually without granting camera access.</p>
         </div>
       )
     },

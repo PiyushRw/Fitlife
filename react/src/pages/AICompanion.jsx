@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { FiPlus, FiX } from 'react-icons/fi';
 import { ChatComposer, ChatThread } from '../components/JournalChat';
 import JournalDialog from '../components/JournalDialog';
+import { PanelSkeleton } from '../components/RouteSkeleton';
 import ApiService from '../utils/api';
 import { getConversationTitle, readWorkoutPhoto } from '../utils/aiTools';
 
-const historyKey = 'fitlife_conversations';
+import { useAuth } from '../contexts/AuthContext';
+import { askGuide } from '../wellness/guide';
 const firstMessages = [{ id: 'intro', sender: 'ai', content: 'What are you working on today? Ask about a workout, meal planning, or exercise form, or attach a workout photo.' }];
 const prompts = [
   ['Workout plan', 'Create me a beginner workout plan'],
@@ -14,7 +16,7 @@ const prompts = [
   ['Weight loss', 'How do I lose weight safely?'],
 ];
 
-function readHistory() {
+function readHistory(historyKey) {
   try {
     const stored = JSON.parse(localStorage.getItem(historyKey));
     return Array.isArray(stored) ? stored : [];
@@ -24,7 +26,9 @@ function readHistory() {
 }
 
 export default function AICompanion() {
-  const [conversations, setConversations] = useState(readHistory);
+  const {user}=useAuth();
+  const historyKey=`fitlife_conversations:${user?.id || user?._id || 'guest'}`;
+  const [conversations, setConversations] = useState(()=>readHistory(historyKey));
   const [activeId, setActiveId] = useState(() => conversations[0]?.id);
   const [draft, setDraft] = useState('');
   const [file, setFile] = useState(null);
@@ -51,7 +55,7 @@ export default function AICompanion() {
         timestamp: chat.createdAt,
         messages: [
           { id: `${chat._id}-user`, sender: 'user', content: chat.content?.question || chat.metadata?.question || chat.metadata?.fitnessGoals || '' },
-          { id: `${chat._id}-ai`, sender: 'ai', content: chat.content?.answer || (typeof chat.content === 'string' ? chat.content : JSON.stringify(chat.content ?? '')) },
+          { id: `${chat._id}-ai`, sender: 'ai', sources:chat.content?.sources, content: chat.content?.answer || (typeof chat.content === 'string' ? chat.content : JSON.stringify(chat.content ?? '')) },
         ],
       }));
       setConversations(previous => [...saved, ...previous.filter(item => !saved.some(remote => remote.id === item.backendId))]);
@@ -104,21 +108,15 @@ export default function AICompanion() {
     setError('');
     try {
       const photoReply = file ? await readWorkoutPhoto(file) : '';
-      let answer;
-      if (question) {
-        const reply = ApiService.isAuthenticated()
-          ? await ApiService.saveChatMessage('fitness-advice', { question })
-          : await ApiService.getPublicFitnessAdvice(question);
-        answer = reply.data?.advice?.answer;
-        if (!reply.success || !answer) throw new Error();
-      }
+      const advice=question ? await askGuide(question,{save:ApiService.isAuthenticated(),previous:messages.at(-1)?.topic}) : null;
+      const answer=advice?.answer;
       const updated = {
         id: active?.backendId ? crypto.randomUUID() : activeId || crypto.randomUUID(),
         title: active?.title || (question ? getConversationTitle(question) : 'Workout photo'),
         timestamp: new Date().toISOString(),
         messages: [...messages,
           { id: crypto.randomUUID(), sender: 'user', content: [question, file?.name].filter(Boolean).join('\n') },
-          { id: crypto.randomUUID(), sender: 'ai', content: [answer, photoReply].filter(Boolean).join('\n\n') },
+          { id: crypto.randomUUID(), sender: 'ai', topic:advice?.topic,sources:advice?.sources,content: [answer, photoReply].filter(Boolean).join('\n\n') },
         ],
       };
       saveHistory([updated, ...conversations.filter(item => item.id !== updated.id)]);
@@ -136,7 +134,7 @@ export default function AICompanion() {
     <main className="journal-wrap journal-page journal-companion">
       <header className="journal-page-title">
         <h1>AI Companion</h1>
-        <p>Talk through a training session, a meal, or a question about your form.</p>
+        <p>Search FitLife guidance. Text chats are saved on this device and, if signed in, in your account. Use the floating Guide for unsaved questions.</p>
       </header>
       <div className="companion-grid">
         <section className="journal-panel companion-history" aria-label="Conversation history">
@@ -146,7 +144,7 @@ export default function AICompanion() {
             <button type="button" className="journal-secondary" onClick={() => setConfirmClear(true)} disabled={locked || !conversations.length}>Clear history</button>
           </div>
           {historyNotice && <p className="auth-error" role="alert">{historyNotice}</p>}
-          {loadingHistory && <p className="journal-muted" role="status">Loading history…</p>}
+          {loadingHistory && <PanelSkeleton label="Loading conversation history…" rows={2} />}
           {!loadingHistory && !conversations.length && <p className="journal-empty">No saved conversations yet.</p>}
           {!!conversations.length && <ul className="companion-list">
             {conversations.map(item => <li key={item.id}>

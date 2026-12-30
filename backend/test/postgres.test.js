@@ -317,7 +317,7 @@ test('verified Google subjects survive retries and never adopt an email-only acc
   } }));
   async function google(profile) {
     const flow = 'a'.repeat(43);
-    const start = await client.get(`${prefix}/auth/google/start`).query({ flow }).expect(302);
+    const start = await client.get(`${prefix}/auth/google/start`).set('Host', 'localhost:5000').query({ flow }).expect(302);
     const params = new URL(start.headers.location).searchParams;
     const code = crypto.randomUUID();
     identities.set(code, { ...profile, email_verified: true, nonce: params.get('nonce') });

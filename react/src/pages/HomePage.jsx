@@ -1,26 +1,22 @@
+import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';
 import { FiArrowRight, FiArrowUpRight } from 'react-icons/fi';
 import heroImage from '../assets/images/workout-hero.webp';
 
 const entries = [
-  ['Train', 'Workouts', 'Build a session, browse exercise demos, and mark exercises complete.', '/workout'],
-  ['Fuel', 'Nutrition', 'Log a meal from your plan or a food photo, then check your daily intake.', '/nutrition'],
-  ['Review', 'Profile & schedule', 'Visit your schedule and review the workout and nutrition plans you’ve made.', '/profile'],
+  ['01', 'Training', 'Build your session, log each set and time your rests.', '/workout'],
+  ['02', 'Food diary', 'Track calories and macros from meals or a photo estimate.', '/nutrition'],
+  ['03', 'Progress', 'Review saved reps, holds and coaching cues.', '/progress'],
+  ['04', 'Ask the Companion', 'Find exercise alternatives that work with your equipment.', '/ai-companion'],
 ];
 
 const resources = [
-  ['Senior Wellness', '/senior-wellness'], ['Testimonials', '/testimonials'],
+  ['Senior Wellbeing', '/senior-wellness'], ['Natural Wellness', '/natural-wellness'], ['Testimonials', '/testimonials'],
   ['Contact', '/contact'], ['FAQ', '/faq'], ['Terms', '/terms'], ['Privacy', '/privacy'],
 ];
 
-const firstSteps = [
-  ['Create an account', 'Register with your email to get to onboarding.'],
-  ['Set your preferences', 'Choose a goal and tell FitLife about your activity and training preferences.'],
-  ['Make a first entry', 'Add an exercise to your session or log a meal. Open your profile to find your schedule and saved plans.'],
-];
-
 const questions = [
-  ['Where should I start?', 'Open Workouts to build a session. If you’re here to track food, open Nutrition to build a meal plan or log from a photo.'],
+  ['Where should I start?', 'Open Training to build a session. If you’re here to track food, open Nutrition to build a meal plan or log from a photo.'],
   ['What do I need an account for?', 'Sign in for your profile, saved plans and food log. You can open the AI Companion and ask a text question without an account.'],
   ['Does food analysis tell me exactly what’s in my meal?', 'No. A photo gives an estimate, not a measurement. Review the results before adding them to your food log.'],
   ['Can the Companion replace a trainer or clinician?', 'No. Use it for general fitness ideas, not for diagnosing an injury, treating a condition or deciding whether an exercise is safe for you.'],
@@ -31,22 +27,24 @@ function LandingLink({ to, children, primary = false }) {
 }
 
 export default function HomePage() {
+  const { user } = useAuth();
+  const dashboard = user?.isAdmin ? '/admin' : '/today';
   return (
     <div className="journal-landing">
       <main className="journal-wrap">
         <section className="journal-cover" aria-labelledby="landing-title">
           <div className="cover-copy">
-            <h1 id="landing-title">Training<br />Journal<span>.</span></h1>
-            <p>Build an AI workout plan, find meals that fit your goals, and log what you eat.</p>
-            <Link to="/login" className="journal-action">Sign in to build a plan <FiArrowRight aria-hidden="true" /></Link>
+            <h1 id="landing-title">Make it<br />count<span>.</span></h1>
+            <p>Track your sets, get live form cues and log meals in one training journal.</p>
+            <Link to={user ? dashboard : '/login'} className="journal-action">{user ? 'Open dashboard' : 'Sign in to build a plan'} <FiArrowRight aria-hidden="true" /></Link>
           </div>
           <figure className="cover-photo">
             <img src={heroImage} alt="A person checking their phone beside a dumbbell" width="1200" height="675" fetchPriority="high" />
-            <figcaption>FOR THE WORK YOU PUT IN</figcaption>
+
           </figure>
         </section>
         <section className="landing-index" aria-labelledby="index-title">
-          <h2 id="index-title">Inside the journal</h2>
+          <h2 id="index-title">Training tools</h2>
           <dl>
             {entries.map(([step, title, description, path]) => (
               <div key={path}>
@@ -56,77 +54,14 @@ export default function HomePage() {
             ))}
           </dl>
         </section>
-        <section className="landing-section landing-spread" aria-labelledby="landing-day">
+        <section className="landing-section landing-feature" aria-labelledby="landing-coach">
           <div className="landing-copy">
-            <p className="journal-kicker">The daily loop</p>
-            <h2 id="landing-day">A day in the journal</h2>
-            <p>Start with a session you can follow. Mark each exercise as you go, log a meal afterwards, then check your schedule before the next session.</p>
-            <LandingLink to="/profile">Review your schedule</LandingLink>
+            <p className="journal-kicker">Camera off until you start</p>
+            <h2 id="landing-coach">Form Coach</h2>
+            <p>Keep your hands free. FitLife counts reps, times planks and speaks form cues when it has a clear view. Camera frames stay on your device.</p>
+            <LandingLink to="/workout?coach=1">Explore Form Coach</LandingLink>
           </div>
-          <figure className="landing-excerpt">
-            <figcaption className="journal-kicker">Example entry · Not account data</figcaption>
-            <p className="landing-excerpt-title">Upper-body session</p>
-            <dl className="landing-ledger">
-              <div><dt>Bench press</dt><dd>4 sets × 10 reps</dd></div>
-              <div><dt>Incline dumbbell press</dt><dd>3 sets × 12 reps</dd></div>
-              <div><dt>Tricep dips</dt><dd>3 sets × 15 reps</dd></div>
-            </dl>
-          </figure>
-        </section>
-
-        <section className="landing-section landing-feature landing-feature-reverse" aria-labelledby="landing-workout">
-          <div className="landing-copy">
-            <p className="journal-kicker">01 / Workouts</p>
-            <h2 id="landing-workout">Build a session you can follow</h2>
-            <p>Add exercises by hand or ask for a workout based on your goals, available equipment and time. Open a demo from the exercise library when you want to see a movement.</p>
-            <LandingLink to="/workout">Explore workouts</LandingLink>
-          </div>
-          <ol className="landing-track" aria-label="What you can do in Workouts">
-            <li><strong>Pick a movement</strong><span>Browse the exercise library by body part.</span></li>
-            <li><strong>Set up the session</strong><span>Choose the exercise, sets and reps.</span></li>
-            <li><strong>Mark what you finish</strong><span>See which exercises are left in the current session.</span></li>
-          </ol>
-        </section>
-
-        <section className="landing-section landing-feature" aria-labelledby="landing-nutrition">
-          <div className="landing-copy">
-            <p className="journal-kicker">02 / Nutrition</p>
-            <h2 id="landing-nutrition">See what you’ve logged today</h2>
-            <p>Build a meal plan with your goals, food preferences and number of days. Log a meal from the plan or review a food-photo estimate before adding it to your day.</p>
-            <LandingLink to="/nutrition">Explore nutrition</LandingLink>
-          </div>
-          <div className="landing-intake">
-            <p className="journal-kicker">Daily intake</p>
-            <p className="landing-excerpt-title">What your log tracks</p>
-            <ul aria-label="Daily intake measures"><li>Calories</li><li>Protein</li><li>Carbs</li><li>Fat</li></ul>
-            <p>Daily totals reflect what you log, not every meal in your plan.</p>
-          </div>
-        </section>
-
-        <section className="landing-section landing-feature landing-feature-reverse" aria-labelledby="landing-companion">
-          <div className="landing-copy">
-            <p className="journal-kicker">03 / AI Companion</p>
-            <h2 id="landing-companion">Ask the AI Companion</h2>
-            <p>Ask a fitness question in your own words. Use it to brainstorm workout ideas or think through how to adapt a session to the equipment you have.</p>
-            <LandingLink to="/ai-companion">Open AI Companion</LandingLink>
-          </div>
-          <figure className="landing-prompt">
-            <figcaption className="journal-kicker">Example question</figcaption>
-            <blockquote>What are some bodyweight alternatives to dumbbell rows?</blockquote>
-          </figure>
-        </section>
-
-        <section className="landing-section landing-start" aria-labelledby="landing-start">
-          <div className="landing-copy">
-            <p className="journal-kicker">The first page</p>
-            <h2 id="landing-start">Get started</h2>
-          </div>
-          <ol>
-            {firstSteps.map(([title, description]) => (
-              <li key={title}><h3>{title}</h3><p>{description}</p></li>
-            ))}
-          </ol>
-          <LandingLink to="/register">Create an account</LandingLink>
+          <ul className="ath-movements">{['Squat', 'Push-up', 'Lunge', 'Bicep curl', 'Shoulder press', 'Plank'].map(move => <li key={move}>{move}</li>)}</ul>
         </section>
 
         <section className="landing-section landing-feature landing-trust" aria-labelledby="landing-trust">
@@ -158,7 +93,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="landing-section landing-close" aria-labelledby="landing-close">
+        {!user && <section className="landing-section landing-close" aria-labelledby="landing-close">
           <div className="landing-copy">
             <p className="journal-kicker">FitLife Training Journal</p>
             <h2 id="landing-close">Make your first entry</h2>
@@ -168,17 +103,12 @@ export default function HomePage() {
             <LandingLink to="/register" primary>Create an account</LandingLink>
             <LandingLink to="/login">Sign in</LandingLink>
           </div>
-        </section>
+        </section>}
       </main>
       <footer className="journal-wrap landing-footer">
         <div><strong>FitLife</strong><p>Workouts, meals, and your schedule in one place.</p></div>
         <nav aria-label="Resources">
           {resources.map(([label, path]) => <Link key={path} to={path}>{label}</Link>)}
-          <a href="mailto:hello@fitlife.com">hello@fitlife.com</a>
-          <a href="https://instagram.com/fitlife">Instagram</a>
-          <a href="https://youtube.com/fitlife">YouTube</a>
-          <a href="https://twitter.com/fitlife">X</a>
-          <a href="https://tiktok.com/@fitlife">TikTok</a>
         </nav>
       </footer>
     </div>

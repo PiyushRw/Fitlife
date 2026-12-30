@@ -78,7 +78,7 @@ export function profilePatch(input) {
 export function accountView(row) {
   const fields = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, row.profile[key] ?? value]));
   return {
-    ...fields, ...publicView(row), email: row.email, isActive: row.is_active,
+    ...fields, ...publicView(row), email: row.email, isActive: row.is_active, isAdmin: row.is_admin,
     emailVerified: row.email_verified, lastLogin: row.last_login, createdAt: row.created_at, updatedAt: row.updated_at,
   };
 }

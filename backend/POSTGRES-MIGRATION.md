@@ -18,6 +18,35 @@ Guest advice does not persist. Authenticated advice and the template workout rec
 
 Public testimonials show the newest three approved cards, padding with legacy defaults, and report the approved matching count (at least the number of visible cards). Submission still auto-approves as in the legacy demo. Owners list their own submissions at `/my-testimonials` regardless of status. Single-item reads, moderation and deletion are admin-only, as enforced by the legacy router. `fitlife.users.is_admin` defaults to false and is provisioned by an operator, not through profiles or JWT claims. Testimonial ownership cannot be reassigned through moderation.
 
+### Account administration
+
+The PostgreSQL preview sends administrators to `/admin` after email or Google sign-in. An operator provisions the role directly in the authorized database by setting `fitlife.users.is_admin` for the verified account UUID. There is no HTTP role-assignment endpoint. `/api/v1/admin` reads the current database flags, not JWT claims: anonymous and disabled accounts get `401`, and active customers get `403`.
+
+The dashboard shows live totals for accounts, saved workouts, nutrition plans and contact messages. Its paginated account list exposes only operational identity and status fields. A customer status change and its audit row commit together; unchanged status does not generate an event. Self and peer-administrator status changes are forbidden. Disabled accounts cannot sign in, reconnect through Google or use existing sessions while disabled. Re-enabling restores access, including for still-unexpired tokens. Audit rows retain actor and target IDs even if either account is removed. Grant the restricted runtime role `SELECT` and `INSERT` on `fitlife.admin_audit`, not `UPDATE` or `DELETE`.
+
+### Form coach history and videos
+
+The PostgreSQL preview mounts these routes under `/api/v1/workouts/form-coach`:
+
+- `POST /sessions` requires a bearer token and uncompressed `application/json` (16 KiB max). Send `{ "durationSeconds": 90, "exercises": { "squat": { "reps": 5, "incompleteReps": 1, "issueReps": 2, "sets": 1, "holdSeconds": 0, "issues": { "knees cave in": 2 } } } }`. Include one or more supported exercise IDs: `squat`, `push-up`, `bicep-curl`, `lunge`, `shoulder-press`, `plank`. Each included exercise needs exactly the six metric fields in the example. Duration is an integer from 0 to 14,400 seconds; hold seconds may be fractional but cannot exceed duration (round elapsed session duration up if needed). Counters are integers from 0 to 2,000; `issues` may be empty or contain up to 16 cue names of up to 80 characters with integer counts. Cue names are short plain-text labels starting with a letter or digit. Media, landmarks, unknown fields, and client-supplied owners are rejected rather than ignored. The server does not log coach bodies. Response `201`: `{ success: true, data: { id, durationSeconds, exercises, createdAt } }` (`id` is a UUID; `createdAt` is an ISO 8601 UTC timestamp).
+- `GET /sessions?limit=20&offset=0` requires a bearer token. Response `200`: `{ success: true, data: [record, ...] }` with the same record fields, newest first, and no total or pagination envelope. `limit` ranges from 1 to 50 and `offset` from 0 to 5,000. The server derives ownership from the authenticated account for both routes; session rows cascade on account deletion. Session responses are not cacheable.
+- `GET /videos?exercise=shoulder-press&equipment=dumbbells&cue=avoid+back+arch` does not require sign-in. `exercise` is required and may be a coach ID or a workout display name; `equipment` and `cue` are optional. Context is limited to 80 characters per value; unknown or repeated query keys are rejected. Response `200`: `{ success: true, data: { videos: [{ id, title, channel }], searchUrl } }`. `searchUrl` is always a contextual `https://www.youtube.com/results` URL. Without a key, on provider failure, or with no verified matches, `videos` is `[]`. Results are text labels, not trusted HTML.
+
+Set `YOUTUBE_API_KEY` **only in the API server environment** to enable results from YouTube Data API v3. Restrict the key to that API and configure a shared project quota; no Gemini key or model is needed. Only the normalized exercise/equipment/cue search text is sent, not account identifiers, session metrics, or camera data. The server checks matching video details for public, processed, embeddable entries and returns at most five provider-confirmed IDs. Per app instance it coalesces identical in-flight searches, caches 128 contexts (15 minutes for results, 1 minute for empty or failed lookups), caps lookups at four concurrent and 80 per rolling day, and uses a shared three-second deadline across search and verification. These in-memory bounds reset on restart and are not a shared quota across processes. New provider calls stop at the limits; the contextual search link remains available.
+
+Migration `202612060004_form_coach.sql` enables RLS with no browser grants or policies. `/api/health/db` requires this migration and the two table privileges below. For a restricted API role, provision the following as the migration owner after applying it; replace `fitlife_runtime` with the actual **server-only** role, not a Supabase browser role:
+
+```sql
+GRANT USAGE ON SCHEMA fitlife TO fitlife_runtime;
+GRANT SELECT, INSERT ON fitlife.form_coach_sessions TO fitlife_runtime;
+CREATE POLICY form_coach_runtime_select ON fitlife.form_coach_sessions
+  FOR SELECT TO fitlife_runtime USING (true);
+CREATE POLICY form_coach_runtime_insert ON fitlife.form_coach_sessions
+  FOR INSERT TO fitlife_runtime WITH CHECK (true);
+```
+
+No sequence grant, `UPDATE`, or `DELETE` is needed. The API's JWT-derived `user_id` predicate enforces per-user access; the RLS policies allow only trusted server-role SQL, not per-user database login access. The local schema/API suites exercise real disposable PostgreSQL; `npm test` uses injected provider responses and makes no YouTube calls.
+
 ### Server-only AI configuration
 
 `GEMINI_API_KEY` plus `GEMINI_MODEL` enable assistant text, nutrition generation, and the browser's workout photo, workout plan, and exercise recommendation tools. `GEMINI_API_KEY` plus `GEMINI_FOOD_MODEL` enable `/nutrition/analyze-food`. Use bare model IDs without `models/`. Provider-dependent routes return `503` when unconfigured and `502` on provider failure or invalid results. Manual workout and nutrition tools remain usable. The browser sends no direct Gemini requests; conversation titles use the first few words locally.

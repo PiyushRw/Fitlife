@@ -1,30 +1,21 @@
 {
-  "name": "angar",
+  "name": "fitlife",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start:backend": "cd backend && npm start",
-    "start:frontend": "cd react && npm start",
-    "dev": "concurrently \"npm run start:backend\" \"cd react && npm run dev\""
-  },
+  "private": true,
+  "description": "FitLife fitness and wellness platform: training journal, form coach, nutrition diary and grounded wellness guide.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/PiyushRw/Fitlife.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
+  "homepage": "https://github.com/PiyushRw/Fitlife#readme",
   "bugs": {
     "url": "https://github.com/PiyushRw/Fitlife/issues"
   },
-  "homepage": "https://github.com/PiyushRw/Fitlife#readme",
-  "dependencies": {
-    "express": "^5.1.0"
-  },
-  "devDependencies": {
-    "concurrently": "^9.2.0"
+  "license": "MIT",
+  "scripts": {
+    "dev": "python run-local.py",
+    "start:backend": "npm --prefix backend run start",
+    "start:frontend": "npm --prefix react run dev",
+    "test": "npm --prefix backend test && npm --prefix react run lint"
   }
 }

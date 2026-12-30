@@ -1,0 +1,139 @@
+[
+  {
+    "id": "senior-march",
+    "title": "Low-impact seated march",
+    "text": "Sit tall on a sturdy chair without wheels. Hold the seat edges and lift one bent knee only as far as comfortable. Lower slowly and switch legs. Rest after a few lifts.",
+    "keywords": [
+      "senior",
+      "exercise",
+      "legs",
+      "chair",
+      "mobility"
+    ],
+    "section": "senior-exercises"
+  },
+  {
+    "id": "senior-ankles",
+    "title": "Ankle mobility",
+    "text": "Sit upright on a stable chair and hold the sides. Straighten one leg comfortably off the floor. Point your toes away, then draw them back. Lower your foot and switch sides.",
+    "keywords": [
+      "flexibility",
+      "seated",
+      "feet",
+      "stretch"
+    ],
+    "section": "senior-exercises"
+  },
+  {
+    "id": "senior-yoga",
+    "title": "Chair yoga · seated chest opener",
+    "text": "Sit tall with both feet flat on the floor. Relax your shoulders down and back, with arms low and open. Lift your chest gently as you breathe normally, then relax. Never force the stretch.",
+    "keywords": [
+      "gentle",
+      "yoga",
+      "breathing",
+      "posture"
+    ],
+    "section": "senior-exercises"
+  },
+  {
+    "id": "senior-balance",
+    "title": "Supported balance · side steps",
+    "text": "Only if steady standing, hold a fixed counter with both hands. Soften your knees and step sideways slowly. Bring the other foot alongside without crossing your feet. If unsteady, stay seated and seek guidance.",
+    "keywords": [
+      "balance",
+      "falls",
+      "safety",
+      "walking"
+    ],
+    "section": "senior-exercises"
+  },
+  {
+    "id": "senior-water",
+    "title": "Drinking through the day",
+    "text": "Keep water within reach and sip regularly, for example with meals. Food and other drinks also supply fluid. If your care team has set a fluid limit, follow it rather than a general target.",
+    "keywords": [
+      "water",
+      "hydration",
+      "kidney",
+      "fluid"
+    ],
+    "section": "hydration"
+  },
+  {
+    "id": "senior-rest",
+    "title": "A quieter evening",
+    "text": "Keep a consistent bedtime and wake time. Turn screens off at least 30 minutes before bed and avoid caffeine late in the day. Discuss ongoing sleep problems with a clinician.",
+    "keywords": [
+      "sleep",
+      "rest",
+      "bedtime",
+      "insomnia"
+    ],
+    "section": "sleep"
+  },
+  {
+    "id": "senior-meals",
+    "title": "Meals for healthy aging",
+    "text": "Combine vegetables, a whole grain and a protein food such as beans, eggs or fish. Nutrient needs can change with age. Ask a dietitian about individual needs before changing a prescribed diet.",
+    "keywords": [
+      "older",
+      "adults",
+      "nutrition",
+      "protein",
+      "diet"
+    ],
+    "section": "senior-nutrition"
+  },
+  {
+    "id": "senior-connect",
+    "title": "Mental health and social support",
+    "text": "Make time for a relaxing activity and arrange a regular call or shared meal with someone you trust. If low mood persists or affects daily tasks, talk to a health professional. In immediate danger, call local emergency services.",
+    "keywords": [
+      "routine",
+      "mental",
+      "health",
+      "loneliness",
+      "social",
+      "support"
+    ],
+    "section": "routine"
+  },
+  {
+    "id": "senior-joint",
+    "title": "Joint comfort and bone strength",
+    "text": "Break movement into short, comfortable sessions. Gentle activity can help arthritis symptoms. Ask a physiotherapist about safe strengthening for your bones, particularly after a fracture. Avoid movements that increase pain.",
+    "keywords": [
+      "arthritis",
+      "bones",
+      "joints",
+      "strength"
+    ],
+    "section": "senior-exercises"
+  },
+  {
+    "id": "senior-heart",
+    "title": "Heart health",
+    "text": "Regular activity can lower heart disease risk. Build up gradually within your care plan and review blood pressure with your clinician. Stop and seek emergency care for chest pain or sudden severe breathlessness.",
+    "keywords": [
+      "heart",
+      "blood",
+      "pressure",
+      "cardiovascular"
+    ],
+    "section": "routine"
+  },
+  {
+    "id": "senior-memory",
+    "title": "Memory and connection",
+    "text": "Schedule a call, learn a new skill with a friend or read together. These habits support connection, not a guaranteed way to prevent dementia. Talk to your clinician if memory changes interfere with medicines or daily tasks.",
+    "keywords": [
+      "cognition",
+      "cognitive",
+      "memory",
+      "brain",
+      "loneliness"
+    ],
+    "section": "routine"
+  }
+]

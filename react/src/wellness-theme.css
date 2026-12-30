@@ -1,0 +1,119 @@
+/* Daylight uses the same semantic pairs as the graphite journal. */
+:root[data-theme='light']:not(:has(.admin-console)) {
+  color-scheme: light;
+  --journal-bg: #dfe2d9;
+  --journal-panel: #edece3;
+  --journal-raised: #d1d9cd;
+  --journal-ink: #222e29;
+  --journal-muted: #45534b;
+  --journal-line: #bdc6b9;
+  --journal-control: #607066;
+  --journal-accent: #17583f;
+  --journal-hover: #103f2e;
+  --journal-accent-ink: #f5f3e9;
+}
+
+/* Camera overlays and photographic spreads always use the low-light palette. */
+:is(.form-coach, .ath-photo, .auth-binding) {
+  color-scheme: dark;
+  --journal-bg: #101214;
+  --journal-panel: #191c1e;
+  --journal-raised: #222629;
+  --journal-line: #34393b;
+  --journal-control: #838d87;
+  --journal-ink: #f7f8f1;
+  --journal-muted: #c5ccc7;
+  --journal-accent: #d3f575;
+  --journal-hover: #e6ffa3;
+  --journal-accent-ink: #171d0d;
+  color: var(--journal-ink);
+  accent-color: var(--journal-accent);
+}
+.ath-photo, .journal-auth .auth-binding {
+  background-color: var(--journal-bg);
+  box-shadow: inset 0 0 0 100vmax rgb(5 8 9 / 24%);
+}
+
+/* Legacy index.css forces white field text, including autofill and focus. */
+body:not(:has(.admin-console)) :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea, select, .fitlife-input),
+#contact-page .contact-form :is(input[type], textarea) {
+  color: var(--journal-ink) !important;
+  background: var(--journal-bg) !important;
+  -webkit-text-fill-color: var(--journal-ink) !important;
+  border: 1px solid var(--journal-control) !important;
+  border-radius: .45rem !important;
+  min-height: 44px;
+}
+body:not(:has(.admin-console)) :is(input, textarea)::placeholder {
+  color: var(--journal-muted) !important;
+  -webkit-text-fill-color: var(--journal-muted);
+  opacity: 1 !important;
+}
+body:not(:has(.admin-console)) :is(input, textarea, select):-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 50px var(--journal-bg) inset !important;
+}
+body:not(:has(.admin-console)) :focus-visible,
+#contact-page .contact-form :is(input[type], textarea):focus-visible {
+  outline: 3px solid var(--journal-accent) !important;
+  outline-offset: 3px;
+}
+body:not(:has(.admin-console)) :is(input, select, textarea, button, a) { scroll-margin-block: .65rem; }
+body:not(:has(.admin-console)) :is(h1, h2, h3) { overflow-wrap: anywhere; }
+body:not(:has(.admin-console)) :is(.journal-page-title, .journal-panel, .journal-main) { min-width: 0; }
+:root[data-theme='light']:not(:has(.admin-console)),
+:root[data-theme='light'] body:not(:has(.admin-console)) * { scrollbar-color: var(--journal-control) var(--journal-bg); }
+
+/* Tailwind utilities in the earlier journal forms and reading pages. */
+[data-theme='light'] :is(.journal-reading, .journal-flow, .nutrition-page, main.pb-16) .text-white { color: var(--journal-ink); }
+[data-theme='light'] :is(.journal-reading, .journal-flow, .nutrition-page, main.pb-16) :is(.text-gray-200, .text-gray-300, .text-gray-400) { color: var(--journal-muted); }
+[data-theme='light'] :is(.journal-reading, .journal-flow, .nutrition-page, main.pb-16) :is(.text-red-200, .text-red-300, .text-red-400) { color: #842122; }
+[data-theme='light'] .journal-reading .text-green-400 { color: #094b32; }
+[data-theme='light'] .journal-reading .text-yellow-400 { color: #8a5700; }
+[data-theme='light'] [class~='bg-[var(--journal-accent)]'],
+[data-theme='light'] [class~='bg-[var(--journal-accent)]'] .text-black { color: var(--journal-accent-ink); }
+[data-theme='light'] main.pb-16 [role='option'] { background: var(--journal-panel); color: var(--journal-ink); }
+[data-theme='light'] main.pb-16 [role='option']:is(:hover, [data-focus], [aria-selected='true']) { background: var(--journal-raised); color: var(--journal-accent); }
+
+/* Keep both disclosures reachable without adding a sixth training tab. */
+.journal-header .header-grid { grid-template-columns: auto minmax(0, 1fr) auto; }
+.primary-links { justify-content: center; }
+.header-tools { gap: clamp(.3rem, .9vw, .9rem); }
+.header-tools .account-toggle { max-width: clamp(7rem, 11vw, 10rem); }
+.header-tools .theme-switch { font-size: 1.2rem; background: transparent; border-color: transparent; }
+.wellness-toggle { display: flex; align-items: center; gap: .35rem; min-height: 44px; font-size: .9rem; font-weight: 650; }
+.wellness-toggle:is(:hover, [aria-expanded='true'], [data-active='true']),
+.journal-popover a[aria-current] { color: var(--journal-accent); }
+.wellness-toggle[aria-expanded='true'] svg, .account-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.journal-popover { z-index: 1; max-height: calc(100dvh - 9rem); overflow: auto; box-shadow: 0 12px 30px #0c1c161f; }
+.journal-popover a:focus-visible { outline-offset: -3px !important; }
+.wellness-menu .journal-popover { width: 13rem; right: auto; left: 50%; transform: translateX(-50%); }
+.wellness-menu a { gap: .7rem; font-weight: 600; }
+.wellness-menu a svg { color: var(--journal-accent); font-size: 1.1rem; }
+.ath-nav a[aria-current], .wellness-toggle[data-active='true'] { box-shadow: inset 0 -2px var(--journal-accent); }
+
+@media (max-width: 1250px) {
+  .ath-nav { gap: 1rem; }
+  .ath-companion { display: none; }
+  .journal-popover .compact-companion { display: flex; }
+}
+@media (min-width: 951px) and (max-width: 1080px) {
+  .ath-nav a { flex-direction: column; gap: .15rem; font-size: .82rem; }
+}
+@media (max-width: 950px) {
+  .journal-header .header-grid { grid-template-columns: 1fr auto; gap: .25rem; }
+  .primary-links { grid-column: 1 / -1; grid-row: 2; border-top: 1px solid var(--journal-line); }
+  .ath-nav { gap: 0; }
+  .ath-nav a[aria-current] { box-shadow: inset 0 2px var(--journal-accent); }
+}
+@media (max-width: 699px) {
+  .primary-links { justify-content: space-between; }
+  .header-tools .account-toggle { max-width: 6rem; padding-inline: .55rem; gap: .25rem; }
+  .journal-header .journal-brand { gap: .4rem; }
+}
+@media (max-width: 375px) {
+  .journal-header .journal-brand strong { display: none; }
+  .journal-header .journal-brand { min-width: 44px; }
+  .header-tools { gap: .15rem; }
+  .header-tools .account-toggle { max-width: 5.5rem; }
+  .wellness-menu .journal-popover { left: -2rem; transform: none; }
+}

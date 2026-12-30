@@ -80,8 +80,7 @@ const Register = () => {
     try {
       const result = await register(formData);
       if (result?.success) {
-        // Navigate to welcome page instead of login
-        navigate('/welcome');
+        navigate(result.data?.user?.isAdmin === true ? '/admin' : '/welcome', { replace: true });
       }
     } catch (err) {
       // Error is already handled in the AuthContext

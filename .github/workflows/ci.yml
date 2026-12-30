@@ -44,6 +44,8 @@ jobs:
           FITLIFE_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/fitlife_test
       - run: npm ci --no-audit --no-fund
         working-directory: react
+      - run: npm run lint
+        working-directory: react
       - run: npm run build
         working-directory: react
         env:
@@ -55,9 +57,24 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:4177/
+          node tests/theme-smoke.cjs
+          node tests/senior-smoke.cjs
+          node tests/natural-smoke.cjs
           node tests/landing-smoke.cjs
+          node tests/athletic-smoke.cjs
+          node tests/training-smoke.cjs
+          node tests/live-training-smoke.cjs
           node tests/nutrition-smoke.cjs
           node tests/journal-smoke.cjs
           node tests/companion-smoke.cjs
+          node tests/admin-smoke.cjs
+          node tests/loading-smoke.cjs
+          node --test tests/seo.test.js tests/form-coach-engine.test.js tests/journal-session.test.js tests/coach-progress.test.js
+          node tests/form-coach-smoke.cjs
+          node tests/journal-refresh-smoke.cjs
         shell: bash
         working-directory: react
+      - run: node tests/wellbeing-integration.cjs
+        working-directory: react
+        env:
+          FITLIFE_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/fitlife_test

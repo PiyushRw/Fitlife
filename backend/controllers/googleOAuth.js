@@ -4,6 +4,8 @@ import jwt from 'jsonwebtoken';
 
 const cookieName = 'fitlife_google_oauth';
 const cookiePath = '/api/v1/auth/google/callback';
+const startPath = '/api/v1/auth/google/start';
+const loopbackHosts = ['localhost', '127.0.0.1'];
 const lifetime = 10 * 60;
 const random = () => randomBytes(32).toString('base64url');
 const randomValue = /^[\w-]{43}$/;
@@ -27,7 +29,7 @@ function validatedConfig(getConfig) {
   const callback = new URL(config.redirectUri);
   const frontend = new URL(config.frontendUrl);
   const allowed = url => !url.username && !url.password && !url.search && !url.hash &&
-    (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)));
+    (url.protocol === 'https:' || (url.protocol === 'http:' && loopbackHosts.includes(url.hostname)));
   if (!allowed(callback) || !allowed(frontend) || callback.pathname !== cookiePath || frontend.pathname !== '/') {
     throw new Error('Invalid OAuth URLs');
   }
@@ -58,6 +60,15 @@ export function createGoogleHandlers({ getConfig = googleConfig, exchange = exch
         config = validatedConfig(getConfig);
       } catch {
         return res.status(503).json({ success: false, error: 'Google sign-in is unavailable.' });
+      }
+      const callbackUrl = new URL(config.redirectUri);
+      const requestHost = req.hostname?.toLowerCase();
+      // Set the state cookie on the exact loopback host Google will return to.
+      if (loopbackHosts.includes(requestHost) && loopbackHosts.includes(callbackUrl.hostname) &&
+          requestHost !== callbackUrl.hostname) {
+        const startUrl = new URL(startPath, callbackUrl);
+        startUrl.searchParams.set('flow', req.query.flow);
+        return res.redirect(startUrl.href);
       }
       const verifier = random();
       const nonce = random();
