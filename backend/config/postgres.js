@@ -3,7 +3,7 @@ import pg from 'pg';
 
 const migrations = new URL('../../supabase/migrations/', import.meta.url);
 
-export function createPool(connectionString = process.env.DATABASE_URL) {
+export function validateConnectionString(connectionString = process.env.DATABASE_URL) {
   if (!connectionString) throw new Error('DATABASE_URL is required');
   let url;
   try {
@@ -18,6 +18,11 @@ export function createPool(connectionString = process.env.DATABASE_URL) {
       (url.searchParams.get('sslmode') !== 'verify-full' || url.searchParams.has('uselibpqcompat'))) {
     throw new Error('Remote DATABASE_URL requires sslmode=verify-full');
   }
+  return url;
+}
+
+export function createPool(connectionString = process.env.DATABASE_URL) {
+  validateConnectionString(connectionString);
   const pool = new pg.Pool({ connectionString, max: 4, connectionTimeoutMillis: 5000 });
   pool.on('error', () => console.error('Idle PostgreSQL connection closed unexpectedly'));
   return pool;

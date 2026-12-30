@@ -7,7 +7,7 @@ FitLife is a fitness and wellness web app: a training journal, on-device form co
 | Folder | Purpose |
 | --- | --- |
 | `react/` | React 19 + Vite single-page app. Includes the Training Journal, Today/Progress pages, Form Coach (MediaPipe pose model runs in a Web Worker in the browser), Nutrition diary, Senior and Natural Wellness guides, AI Companion, and the Admin dashboard. |
-| `backend/` | Express API. `server.js` is the legacy MongoDB server. `server-postgres.js` starts the PostgreSQL preview (`postgres/app.js`) used by the journal, nutrition, admin, form coach, wellbeing and guide features. `rag/` is the local retrieval engine behind the wellness guide. |
+| `backend/` | Express API. `server.js` is the legacy MongoDB server. `server-postgres.js` starts the PostgreSQL API (`postgres/app.js`) locally, and `api/index.js` serves the same app as a Vercel serverless function. `rag/` is the local retrieval engine behind the wellness guide. |
 | `supabase/migrations/` | PostgreSQL schema for the `fitlife` schema: tables, constraints, row-level security, and grants. |
 | `backend/postgres/` | PostgreSQL routers and stores. Every owner-scoped query filters by the authenticated user; writes validate shapes and limits before touching the database. |
 | `docs/` | Engineering notes: `FORM-COACH.md`, `WELLNESS.md`, `SEARCH.md`, `LOCAL-INDEX.md`, `JOURNAL-QA.md`, and the original plans in `superpowers/plans/`. |
@@ -43,15 +43,44 @@ Manual setup instead of the helper:
 3. Start the API from `backend/` with `node server-postgres.js` (or `npm run start:postgres-core`).
 4. Start the frontend from `react/` with `VITE_API_URL=http://localhost:5000 npm run dev`.
 
-`server-postgres.js` intentionally refuses to run outside `development`/`test`, against non-loopback databases, or with URL options. The PostgreSQL backend is a local preview: there is no hosted deployment for it yet. The static frontend can be built and deployed on its own (`netlify.toml`, `react/vercel.json`).
+`server-postgres.js` intentionally refuses to run outside `development`/`test`, against non-loopback databases, or with URL options. Hosted deployment uses `backend/api/index.js` instead (see below). The static frontend can be built and deployed on its own (`netlify.toml`, `react/vercel.json`).
 
-The legacy MongoDB server (`npm --prefix backend start`) is still present for older endpoints and scripts; it is not the target of the PostgreSQL work.
+The legacy MongoDB server (`npm --prefix backend start`) is still present for older endpoints and scripts; it is not part of the PostgreSQL deployment.
+
+## Deploy the PostgreSQL API on Vercel
+
+The backend's Vercel project uses Root Directory `backend`. `backend/vercel.json` rewrites every path to the serverless function `backend/api/index.js`, which serves the same `createPostgresApp()` API as `server-postgres.js` using the `DATABASE_URL` environment variable. The legacy `server.js` is no longer used by Vercel once this is deployed.
+
+1. **Apply migrations once** with a direct or Session pooler connection (the migration owner), from `backend/`:
+
+   ```powershell
+   $env:DATABASE_URL = "postgresql://postgres:<password>@db.<project-ref>.supabase.co:5432/postgres?sslmode=verify-full"
+   npm run migrate:postgres
+   ```
+
+   The URL must include `sslmode=verify-full`; `uselibpqcompat` is rejected. Do not apply the same files with the Supabase CLI or SQL editor.
+
+2. **Set Vercel environment variables** on the backend project (Production and Preview as needed):
+
+   - `DATABASE_URL` - Supabase **Transaction pooler** URL for the runtime (host `aws-0-<region>.pooler.supabase.com`, port `6543`, user `postgres.<project-ref>`), ending in `sslmode=verify-full`. The direct `db.<project-ref>.supabase.co` host is IPv6-only and is not suitable for Vercel functions. Remove `MONGODB_URI`.
+   - `JWT_SECRET` - long random secret (at least 32 characters).
+   - `FRONTEND_URL` - exact frontend origin, e.g. `https://fitlife-admin.vercel.app` (no path, trailing slash is normalized).
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` - for Google sign-in; register the exact callback `https://<backend-host>/api/v1/auth/google/callback` in Google Cloud too.
+   - Optional: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FOOD_MODEL`, `YOUTUBE_API_KEY`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX_REQUESTS`.
+
+   The handler fails on cold start, with a server-side message only, if `DATABASE_URL` (unverified), `JWT_SECRET` or `FRONTEND_URL` is missing.
+
+3. **Set the frontend project's `VITE_API_URL`** to the backend origin (e.g. `https://fitlife-backend.vercel.app`) and `VITE_SITE_URL` to the frontend origin, then redeploy the frontend. `react/src` falls back to `https://fitlife-backend.vercel.app` when `VITE_API_URL` is unset.
+
+4. **Verify** `GET https://<backend-host>/api/health` (`200`, `status: healthy`) and `GET https://<backend-host>/api/health/db` (`200`, `status: ready`).
+
+Notes for the serverless runtime: each function instance keeps at most four pooled database connections, so use Supabase's Transaction pooler; the in-memory rate limiter is per instance, not shared across functions. The database owner connection works out of the box; for stricter isolation provision a restricted runtime login and RLS policies as described in `backend/POSTGRES-MIGRATION.md`.
 
 ## Environment variables
 
 Server-side (`backend/.env`, see `backend/.env.example`):
 
-- `DATABASE_URL` - PostgreSQL connection string (Supabase Session pooler with `sslmode=verify-full` for hosted databases).
+- `DATABASE_URL` - PostgreSQL connection string. Remote hosts require `sslmode=verify-full`. Local development uses `127.0.0.1`; migrations use the direct or Session pooler connection; the Vercel runtime uses the Transaction pooler (port `6543`).
 - `JWT_SECRET`, `JWT_EXPIRE` - session token signing.
 - `FRONTEND_URL`, `PORT`, `NODE_ENV`, `API_VERSION` - CORS origin and server settings.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` - optional Google sign-in.

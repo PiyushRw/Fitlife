@@ -32,7 +32,7 @@ jobs:
             react/package-lock.json
       - run: npm ci --no-audit --no-fund
         working-directory: backend
-      - run: node --check server.js && node --check server-postgres.js && npm test
+      - run: node --check server.js && node --check server-postgres.js && node --check api/index.js && npm test
         working-directory: backend
       - run: npm run test:postgres-schema
         working-directory: backend
